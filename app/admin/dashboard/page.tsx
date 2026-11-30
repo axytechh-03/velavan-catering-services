@@ -1259,7 +1259,7 @@ export default function AdminDashboardPage() {
           Quick Action Shortcuts
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
           {/* Action 1: Create Catering Proposal */}
           <button
             onClick={() => {

@@ -452,14 +452,14 @@ export default function SettingsManagementPage() {
               fontSize: '0.82rem',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px 12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px' }}>
               <span style={{ color: '#6b756e', flexShrink: 0, fontWeight: 500 }}>Database Engine</span>
               <strong style={{ color: '#153d2d', wordBreak: 'break-word', overflowWrap: 'anywhere', textAlign: 'right' }}>
                 {systemInfo?.databaseMode || 'Local High-Speed JSON Store'}
               </strong>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '6px 12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px' }}>
               <span style={{ color: '#6b756e', flexShrink: 0, fontWeight: 500 }}>Active Storage Path</span>
               <code
                 style={{
@@ -474,28 +474,28 @@ export default function SettingsManagementPage() {
                   overflowWrap: 'anywhere',
                   maxWidth: '100%',
                   display: 'inline-block',
-                  textAlign: 'left',
+                  textAlign: 'right',
                 }}
               >
                 {systemInfo?.storagePath || 'data/cms-data.json'}
               </code>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px 12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px' }}>
               <span style={{ color: '#6b756e', flexShrink: 0, fontWeight: 500 }}>Framework & Runtime</span>
               <span style={{ color: '#153d2d', fontWeight: 600, wordBreak: 'break-word', overflowWrap: 'anywhere', textAlign: 'right' }}>
                 Next.js 14 · Node {systemInfo?.nodeVersion || 'v20'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px 12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px' }}>
               <span style={{ color: '#6b756e', flexShrink: 0, fontWeight: 500 }}>Platform OS</span>
               <span style={{ color: '#153d2d', textTransform: 'capitalize', fontWeight: 600, textAlign: 'right' }}>
                 {systemInfo?.platform || 'Windows'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px 12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px' }}>
               <span style={{ color: '#6b756e', flexShrink: 0, fontWeight: 500 }}>Server Timestamp</span>
               <span style={{ color: '#153d2d', wordBreak: 'break-word', overflowWrap: 'anywhere', textAlign: 'right' }}>
                 {systemInfo?.serverTime ? new Date(systemInfo.serverTime).toLocaleString() : 'Active'}

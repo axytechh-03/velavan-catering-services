@@ -436,38 +436,17 @@ export default function ServicesManagementPage() {
       {/* ========================================================================= */}
       {editingService && formData && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            zIndex: 80,
-          }}
+          className="admin-modal-overlay"
           onClick={() => setEditingService(null)}
         >
           <div
-            style={{
-              width: '100%',
-              maxWidth: '720px',
-              background: '#ffffff',
-              border: '1.5px solid #c4a365',
-              borderRadius: '16px',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              maxHeight: '90vh',
-            }}
+            className="admin-modal-box"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div
               style={{
-                padding: '18px 24px',
+                padding: '16px 22px',
                 borderBottom: '1px solid #e3dcce',
                 background: 'linear-gradient(135deg, #153d2d 0%, #0d281e 100%)',
                 display: 'flex',
@@ -527,16 +506,9 @@ export default function ServicesManagementPage() {
 
             <form
               onSubmit={handleSaveService}
-              style={{
-                padding: '24px',
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-                background: '#ffffff',
-              }}
+              className="admin-modal-form"
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Title (English) *
@@ -556,6 +528,7 @@ export default function ServicesManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
@@ -579,12 +552,13 @@ export default function ServicesManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Tagline (English)
@@ -603,6 +577,7 @@ export default function ServicesManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
@@ -625,6 +600,7 @@ export default function ServicesManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
@@ -649,6 +625,7 @@ export default function ServicesManagementPage() {
                     outline: 'none',
                     resize: 'none',
                     boxSizing: 'border-box',
+                    minWidth: 0,
                   }}
                 />
               </div>
@@ -672,11 +649,12 @@ export default function ServicesManagementPage() {
                     outline: 'none',
                     resize: 'none',
                     boxSizing: 'border-box',
+                    minWidth: 0,
                   }}
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Guest Capacity Text
@@ -696,6 +674,7 @@ export default function ServicesManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
@@ -719,6 +698,7 @@ export default function ServicesManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>

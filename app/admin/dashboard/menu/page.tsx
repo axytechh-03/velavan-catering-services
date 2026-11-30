@@ -773,40 +773,19 @@ export default function MenuManagementPage() {
       {/* ========================================================================= */}
       {(isNewItemModal || editingItem) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(7, 23, 17, 0.75)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            zIndex: 9999,
-          }}
+          className="admin-modal-overlay"
           onClick={() => {
             setIsNewItemModal(false)
             setEditingItem(null)
           }}
         >
           <div
-            style={{
-              width: '100%',
-              maxWidth: '640px',
-              background: '#ffffff',
-              border: '1.5px solid #c4a365',
-              borderRadius: '16px',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              maxHeight: '90vh',
-            }}
+            className="admin-modal-box"
             onClick={(e) => e.stopPropagation()}
           >
             <div
               style={{
-                padding: '20px 24px',
+                padding: '16px 22px',
                 borderBottom: '1px solid #f3efe5',
                 background: 'linear-gradient(135deg, #153d2d 0%, #0d281e 100%)',
                 color: '#faf8f1',
@@ -835,7 +814,7 @@ export default function MenuManagementPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveDish} style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <form onSubmit={handleSaveDish} className="admin-modal-form">
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                   Target Category *
@@ -863,7 +842,7 @@ export default function MenuManagementPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Dish Name (English) *
@@ -913,7 +892,7 @@ export default function MenuManagementPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Description (English)

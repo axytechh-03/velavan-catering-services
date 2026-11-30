@@ -822,7 +822,7 @@ export default function CateringProposalBuilder({
                 className="proposal-builder-topbar-title"
                 style={{
                   margin: 0,
-                  fontSize: '1.18rem',
+                  fontSize: 'clamp(1rem, 2vw, 1.18rem)',
                   fontWeight: 700,
                   fontFamily: '"Cormorant Garamond", Georgia, serif',
                   letterSpacing: '0.02em',
@@ -1294,8 +1294,6 @@ export default function CateringProposalBuilder({
             <div
               className="proposal-builder-split-grid"
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(320px, 38%) minmax(440px, 62%)',
                 gap: '20px',
               }}
             >
@@ -1422,16 +1420,17 @@ export default function CateringProposalBuilder({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      padding: '4px 0',
+                      padding: '6px 0',
                       borderBottom: '1px solid #f3efe5',
                       gap: '8px',
+                      flexWrap: 'wrap',
                     }}
                   >
-                    <span style={{ fontSize: '0.74rem', color: '#153d2d', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.74rem', color: '#153d2d', fontWeight: 700, whiteSpace: 'nowrap' }}>
                       Select a food category
                     </span>
 
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0, flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         onClick={() => handleExpandAllCategories(true)}
@@ -1444,6 +1443,7 @@ export default function CateringProposalBuilder({
                           cursor: 'pointer',
                           padding: '2px 4px',
                           textDecoration: 'underline',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         Expand All
@@ -1461,6 +1461,7 @@ export default function CateringProposalBuilder({
                           cursor: 'pointer',
                           padding: '2px 4px',
                           textDecoration: 'underline',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         Collapse All
@@ -1469,7 +1470,7 @@ export default function CateringProposalBuilder({
                       <span style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>|</span>
 
                       {/* Compact Scroll Up & Down Icon Controls */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <button
                           type="button"
                           onClick={handleCatalogScrollUp}
@@ -1479,8 +1480,8 @@ export default function CateringProposalBuilder({
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            width: '24px',
-                            height: '24px',
+                            width: '26px',
+                            height: '26px',
                             borderRadius: '4px',
                             border: canScrollUp ? '1px solid #c4a365' : '1px solid #e3dcce',
                             background: canScrollUp ? '#ffffff' : '#f8f8f8',
@@ -1501,8 +1502,8 @@ export default function CateringProposalBuilder({
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            width: '24px',
-                            height: '24px',
+                            width: '26px',
+                            height: '26px',
                             borderRadius: '4px',
                             border: canScrollDown ? '1px solid #c4a365' : '1px solid #e3dcce',
                             background: canScrollDown ? '#ffffff' : '#f8f8f8',
@@ -1706,7 +1707,7 @@ export default function CateringProposalBuilder({
                   )}
                 </div>
 
-                {/* Floating Scroll Helper Pill (bottom-right) */}
+                {/* Sleek Floating Scroll Down Indicator (bottom-right) */}
                 {canScrollDown && (
                   <button
                     type="button"
@@ -1715,27 +1716,27 @@ export default function CateringProposalBuilder({
                     style={{
                       position: 'absolute',
                       bottom: '12px',
-                      right: '24px',
+                      right: '18px',
+                      width: '32px',
+                      height: '32px',
                       background: '#153d2d',
                       color: '#faf8f1',
                       border: '1.5px solid #c4a365',
-                      borderRadius: '20px',
-                      padding: '6px 14px',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
+                      borderRadius: '50%',
+                      padding: 0,
                       boxShadow: '0 4px 14px rgba(21, 61, 45, 0.35)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      justifyContent: 'center',
                       cursor: 'pointer',
                       zIndex: 10,
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    <ChevronDown size={14} style={{ color: '#c4a365' }} />
-                    <span>Scroll for More Items</span>
+                    <ChevronDown size={16} style={{ color: '#c4a365' }} />
                   </button>
                 )}
+                {/* Sleek Floating Scroll to Top Indicator (bottom-left) */}
                 {canScrollUp && (
                   <button
                     type="button"
@@ -1744,25 +1745,24 @@ export default function CateringProposalBuilder({
                     style={{
                       position: 'absolute',
                       bottom: '12px',
-                      left: '24px',
+                      left: '18px',
+                      width: '32px',
+                      height: '32px',
                       background: '#ffffff',
                       color: '#153d2d',
                       border: '1.5px solid #d1c7b7',
-                      borderRadius: '20px',
-                      padding: '6px 14px',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
+                      borderRadius: '50%',
+                      padding: 0,
                       boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      justifyContent: 'center',
                       cursor: 'pointer',
                       zIndex: 10,
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    <ChevronUp size={14} style={{ color: '#c4a365' }} />
-                    <span>Scroll to Top</span>
+                    <ChevronUp size={16} style={{ color: '#c4a365' }} />
                   </button>
                 )}
               </div>
@@ -1892,13 +1892,13 @@ export default function CateringProposalBuilder({
                       <div
                         style={{
                           display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
                           gap: '12px',
                           marginBottom: '10px',
                         }}
                       >
                         <div>
-                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase' }}>
+                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase', display: 'block' }}>
                             Session Title
                           </label>
                           <input
@@ -1908,19 +1908,20 @@ export default function CateringProposalBuilder({
                             placeholder="e.g. Morning Muhurtham Tiffin"
                             style={{
                               width: '100%',
-                              padding: '6px 10px',
+                              padding: '7px 10px',
                               borderRadius: '6px',
                               border: '1px solid #d1c7b7',
                               marginTop: '2px',
                               fontSize: '0.82rem',
                               fontWeight: 600,
                               boxSizing: 'border-box',
+                              minWidth: 0,
                             }}
                           />
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase' }}>
+                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase', display: 'block' }}>
                             Meal Type
                           </label>
                           <select
@@ -1928,7 +1929,7 @@ export default function CateringProposalBuilder({
                             onChange={(e) => handleUpdateSessionField(activeSession.id, 'mealType', e.target.value)}
                             style={{
                               width: '100%',
-                              padding: '6px 8px',
+                              padding: '7px 8px',
                               borderRadius: '6px',
                               border: '1px solid #d1c7b7',
                               marginTop: '2px',
@@ -1936,6 +1937,7 @@ export default function CateringProposalBuilder({
                               fontWeight: 600,
                               boxSizing: 'border-box',
                               background: '#ffffff',
+                              minWidth: 0,
                             }}
                           >
                             {MEAL_TYPES.map((type) => (
@@ -1947,7 +1949,7 @@ export default function CateringProposalBuilder({
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase' }}>
+                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase', display: 'block' }}>
                             Serving Time
                           </label>
                           <input
@@ -1957,18 +1959,19 @@ export default function CateringProposalBuilder({
                             placeholder="07:30 AM - 09:30 AM"
                             style={{
                               width: '100%',
-                              padding: '6px 10px',
+                              padding: '7px 10px',
                               borderRadius: '6px',
                               border: '1px solid #d1c7b7',
                               marginTop: '2px',
                               fontSize: '0.82rem',
                               boxSizing: 'border-box',
+                              minWidth: 0,
                             }}
                           />
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase' }}>
+                          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6b756e', textTransform: 'uppercase', display: 'block' }}>
                             Session Guests
                           </label>
                           <input
@@ -1978,7 +1981,7 @@ export default function CateringProposalBuilder({
                             onChange={(e) => handleUpdateSessionField(activeSession.id, 'guestCount', Number(e.target.value) || 0)}
                             style={{
                               width: '100%',
-                              padding: '6px 8px',
+                              padding: '7px 8px',
                               borderRadius: '6px',
                               border: '1px solid #d1c7b7',
                               marginTop: '2px',
@@ -1986,6 +1989,7 @@ export default function CateringProposalBuilder({
                               fontWeight: 700,
                               color: '#153d2d',
                               boxSizing: 'border-box',
+                              minWidth: 0,
                             }}
                           />
                         </div>

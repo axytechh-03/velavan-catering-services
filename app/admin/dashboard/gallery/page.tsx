@@ -475,33 +475,41 @@ export default function GalleryManagementPage() {
                   {item.captionEn}
                 </p>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingTop: '10px',
-                    borderTop: '1px solid #f0eae1',
-                    gap: '8px',
-                  }}
-                >
-                  <span
+                <div className="gallery-card-footer">
+                  <div
                     title={item.url.split('/').pop()}
                     style={{
-                      fontSize: '0.74rem',
-                      color: '#8a958e',
-                      fontFamily: 'monospace',
-                      flex: '1 1 auto',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
                       minWidth: 0,
+                      flex: '1 1 auto',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
                     }}
                   >
-                    {item.url.split('/').pop()}
-                  </span>
+                    <ImageIcon size={13} style={{ color: '#9e7f41', flexShrink: 0 }} />
+                    <span
+                      className="gallery-card-filename"
+                      style={{
+                        fontSize: '0.74rem',
+                        color: '#6b756e',
+                        fontFamily: 'monospace',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {(() => {
+                        const raw = item.url.split('/').pop() || 'photo.jpg'
+                        if (raw.length > 20) {
+                          return raw.slice(0, 10) + '…' + raw.slice(-7)
+                        }
+                        return raw
+                      })()}
+                    </span>
+                  </div>
 
-                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                  <div className="gallery-card-actions">
                     <button
                       onClick={() => openEditModal(item)}
                       style={{
@@ -518,6 +526,7 @@ export default function GalleryManagementPage() {
                         gap: '4px',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
                         transition: 'transform 0.15s ease',
+                        whiteSpace: 'nowrap',
                       }}
                       onMouseOver={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
                       onMouseOut={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
@@ -537,7 +546,10 @@ export default function GalleryManagementPage() {
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
                         transition: 'transform 0.15s ease',
+                        flexShrink: 0,
                       }}
                       onMouseOver={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
                       onMouseOut={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
@@ -558,40 +570,19 @@ export default function GalleryManagementPage() {
       {/* ========================================================================= */}
       {(isAddModal || editingItem) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            zIndex: 80,
-          }}
+          className="admin-modal-overlay"
           onClick={() => {
             setIsAddModal(false)
             setEditingItem(null)
           }}
         >
           <div
-            style={{
-              width: '100%',
-              maxWidth: '640px',
-              background: '#ffffff',
-              border: '1.5px solid rgba(196, 163, 101, 0.4)',
-              borderRadius: '16px',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.3)',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              maxHeight: '90vh',
-            }}
+            className="admin-modal-box"
             onClick={(e) => e.stopPropagation()}
           >
             <div
               style={{
-                padding: '20px 24px',
+                padding: '16px 22px',
                 borderBottom: '1px solid rgba(196, 163, 101, 0.25)',
                 background: 'linear-gradient(135deg, #153d2d 0%, #0d281e 100%)',
                 display: 'flex',
@@ -653,16 +644,9 @@ export default function GalleryManagementPage() {
 
             <form
               onSubmit={handleSaveItem}
-              style={{
-                padding: '24px',
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-                background: '#ffffff',
-              }}
+              className="admin-modal-form"
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Title (English) *
@@ -682,6 +666,7 @@ export default function GalleryManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
@@ -705,12 +690,13 @@ export default function GalleryManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '14px' }}>
+              <div className="admin-modal-grid-2col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                     Category Tag (English)
@@ -730,6 +716,7 @@ export default function GalleryManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>
@@ -753,6 +740,7 @@ export default function GalleryManagementPage() {
                       fontSize: '0.88rem',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      minWidth: 0,
                     }}
                   />
                 </div>

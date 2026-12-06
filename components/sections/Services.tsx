@@ -34,10 +34,23 @@ function ServiceCardItem({ svc, idx, language }: { svc: any; idx: number; langua
   )
 }
 
-export function Services() {
+export interface ServiceCardData {
+  id?: string
+  number: string
+  titleEn: string
+  titleTa: string
+  tagEn: string
+  tagTa: string
+  descEn: string
+  descTa: string
+  image: string
+  imagePosition?: string
+}
+
+export function Services({ initialServices }: { initialServices?: ServiceCardData[] }) {
   const { language, t } = useLanguage()
 
-  const defaultServicesList = [
+  const defaultServicesList: ServiceCardData[] = [
     {
       number: '01 / TRADITIONAL VIRUNDHU',
       titleEn: 'Wedding & Muhurtham Catering',
@@ -106,9 +119,16 @@ export function Services() {
     },
   ]
 
-  const [servicesList, setServicesList] = useState(defaultServicesList)
+  const [servicesList, setServicesList] = useState<ServiceCardData[]>(
+    () => initialServices ?? defaultServicesList
+  )
 
   useEffect(() => {
+    if (initialServices !== undefined) {
+      setServicesList(initialServices)
+      return
+    }
+
     async function loadDynamicServices() {
       try {
         const res = await fetch('/api/content?section=services')
@@ -123,7 +143,7 @@ export function Services() {
       }
     }
     loadDynamicServices()
-  }, [])
+  }, [initialServices])
 
   return (
     <section className="section services" id="services">
@@ -182,7 +202,7 @@ export function Services() {
           <div className="service-grid">
             {servicesList.map((svc, idx) => (
               <ServiceCardItem
-                key={idx}
+                key={svc.id || idx}
                 svc={svc}
                 idx={idx}
                 language={language}

@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { useLanguage } from '@/context/LanguageContext'
 import { menuCategories, menuItems } from '@/data/menu'
+import { MENU_BADGE_TRANSLATIONS_TA } from '@/data/translations'
 import { useCard3DTilt } from '@/lib/motion/useCard3DTilt'
 import {
   Sparkles,
@@ -106,7 +107,9 @@ function MenuCategoryButton({
           <IconComponent size={22} className="cat-icon" />
         </div>
         {cat.badge && (
-          <span className="cat-badge-tag">{cat.badge}</span>
+          <span className="cat-badge-tag">
+            {language === 'ta' ? MENU_BADGE_TRANSLATIONS_TA[cat.badge] || cat.badge : cat.badge}
+          </span>
         )}
       </div>
 
@@ -256,19 +259,15 @@ export function MenuSection() {
               className="menu-global-search-input"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                language === 'ta'
-                  ? 'எங்கள் முழு மெனுவிலும் உணவைத் தேடுங்கள் (எ.கா: முந்திரி, தோசை, பிரியாணி, ரசம்)...'
-                  : 'Search any dish across our entire menu (e.g. Kaju, Dosa, Biryani, Rasam)...'
-              }
-              aria-label={language === 'ta' ? 'மெனு தேடல்' : 'Search dishes'}
+              placeholder={t.menuSearchPlaceholder}
+              aria-label={t.menuSearchAriaLabel}
             />
             {searchQuery && (
               <button
                 type="button"
                 className="menu-search-clear-btn"
                 onClick={() => setSearchQuery('')}
-                aria-label={language === 'ta' ? 'தேடலை அழிக்கவும்' : 'Clear search'}
+                aria-label={t.menuSearchClearAriaLabel}
               >
                 <X size={15} />
               </button>
@@ -284,21 +283,16 @@ export function MenuSection() {
             <div className="menu-search-results-header">
               <div>
                 <h3 className="search-results-title serif">
-                  {language === 'ta' ? (
-                    <>
-                      <span>"{searchQuery}"</span> க்கான தேடல் முடிவுகள் ({globalMatchingDishes.length})
-                    </>
-                  ) : (
-                    <>
-                      Search Results for <span>"{searchQuery}"</span> ({globalMatchingDishes.length} dishes found)
-                    </>
-                  )}
+                  {t.menuSearchResultsTitlePrefix}
+                  <span>"{searchQuery}"</span>
+                  {t.menuSearchResultsTitleSuffix} (
+                  {(globalMatchingDishes.length === 1
+                    ? t.menuSearchResultsCountSingular
+                    : t.menuSearchResultsCountPlural
+                  ).replace('{count}', String(globalMatchingDishes.length))}
+                  )
                 </h3>
-                <p className="search-results-sub">
-                  {language === 'ta'
-                    ? 'எங்கள் 14 மெனு பிரிவுகளிலும் உள்ள உண்மையான உணவு வகைகள்'
-                    : 'Authentic items found across all 14 curated catering categories'}
-                </p>
+                <p className="search-results-sub">{t.menuSearchResultsSub}</p>
               </div>
               <button
                 type="button"
@@ -306,7 +300,7 @@ export function MenuSection() {
                 onClick={() => setSearchQuery('')}
               >
                 <X size={14} />
-                <span>{language === 'ta' ? 'தேடலை அழிக்கவும்' : 'Clear Search'}</span>
+                <span>{t.menuSearchClearBtn}</span>
               </button>
             </div>
 
@@ -478,7 +472,11 @@ export function MenuSection() {
                   <div>
                     <div className="banner-meta">
                       {selectedCategory.badge && (
-                        <span className="banner-badge">{selectedCategory.badge}</span>
+                        <span className="banner-badge">
+                          {language === 'ta'
+                            ? MENU_BADGE_TRANSLATIONS_TA[selectedCategory.badge] || selectedCategory.badge
+                            : selectedCategory.badge}
+                        </span>
                       )}
                       <span className="banner-count">
                         {language === 'ta'
@@ -518,7 +516,11 @@ export function MenuSection() {
                           {language === 'ta' ? dish.nameTa : dish.nameEn}
                         </h4>
                         {dish.badge && (
-                          <span className="dish-tag">{dish.badge}</span>
+                          <span className="dish-tag">
+                            {language === 'ta'
+                              ? MENU_BADGE_TRANSLATIONS_TA[dish.badge] || dish.badge
+                              : dish.badge}
+                          </span>
                         )}
                       </div>
                       <div className="dish-sub">

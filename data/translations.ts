@@ -30,6 +30,7 @@ export const TRANSLATIONS = {
     storyTitle: "More Than Food. A Celebration of Togetherness.",
     storyP1: "At Velavan Catering Services, we create memorable dining experiences for weddings and special occasions through thoughtful preparation, delicious food and gracious hospitality.",
     storyP2: "",
+    storyCompact: "Crafting memorable wedding and celebration dining experiences with thoughtful preparation, delicious food, and warm Kongu & Tamil Nadu hospitality.",
     storyBtn: "Let's Plan Together",
     storyCaption: "Every detail served with care and warmth.",
 
@@ -223,6 +224,7 @@ export const TRANSLATIONS = {
     storyTitle: "உணவைத் தாண்டி. உறவுகளின் கொண்டாட்டம்.",
     storyP1: "வேலவன் கேட்டரிங் சர்வீசஸில், கவனமான தயாரிப்பு, சுவையான உணவு மற்றும் அன்பான விருந்தோம்பல் மூலம் திருமணங்கள் மற்றும் சிறப்பு நிகழ்வுகளுக்கான மறக்க முடியாத விருந்து அனுபவங்களை உருவாக்குகிறோம்.",
     storyP2: "",
+    storyCompact: "கவனமான தயாரிப்பு, சுவையான உணவு மற்றும் கொங்கு–தமிழக பாரம்பரிய அன்பான விருந்தோம்பலுடன் திருமணங்கள் மற்றும் சிறப்பு நிகழ்வுகளை மறக்க முடியாத விருந்தாக மாற்றுகிறோம்.",
     storyBtn: "இணைந்து திட்டமிடுவோம்",
     storyCaption: "ஒவ்வொரு விவரத்திலும் அக்கறையும் அன்பும்.",
 

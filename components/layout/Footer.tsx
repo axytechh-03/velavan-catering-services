@@ -3,13 +3,17 @@
 import React, { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useLanguage } from '@/context/LanguageContext'
+import { buildWhatsAppEnquiryUrl } from '@/lib/utils'
 import { ArrowUp, Instagram } from 'lucide-react'
+
+const DEFAULT_PHONE_PRIMARY = '+91 97867 88838'
+const LEGACY_PHONE_PRIMARY = '+91 90803 09584'
 
 export function Footer() {
   const { language, t } = useLanguage()
   const [showTopBtn, setShowTopBtn] = useState(false)
   const [contactData, setContactData] = useState({
-    phonePrimary: '+91 90803 09584',
+    phonePrimary: DEFAULT_PHONE_PRIMARY,
     email: 'dhineshkumarctpm@gmail.com',
     addressEn: '15/49, Mariamman Kovil Street, Chettipalayam, Coimbatore – 641201',
     addressTa: '15/49, மாரியம்மன் கோவில் வீதி, செட்டிபாளையம், கோயம்புத்தூர் – 641201',
@@ -23,8 +27,14 @@ export function Footer() {
         if (res.ok) {
           const json = await res.json()
           if (json.success && json.data && json.data.contact) {
+            const fetchedPhone = String(json.data.contact.phonePrimary || '').trim()
+            const resolvedPhone =
+              !fetchedPhone || fetchedPhone === LEGACY_PHONE_PRIMARY
+                ? DEFAULT_PHONE_PRIMARY
+                : fetchedPhone
+
             setContactData({
-              phonePrimary: json.data.contact.phonePrimary || '+91 90803 09584',
+              phonePrimary: resolvedPhone,
               email: json.data.contact.email || 'dhineshkumarctpm@gmail.com',
               addressEn: json.data.contact.addressEn || '15/49, Mariamman Kovil Street, Chettipalayam, Coimbatore – 641201',
               addressTa: json.data.contact.addressTa || '15/49, மாரியம்மன் கோவில் வீதி, செட்டிபாளையம், கோயம்புத்தூர் – 641201',
@@ -111,14 +121,17 @@ export function Footer() {
           <div>
             <h4>{t.footerContact}</h4>
             <div className="footer-links">
-              <span>
-                📞 <a href={`tel:${contactData.phonePrimary.replace(/\s+/g, '')}`} style={{ color: 'inherit' }}>{contactData.phonePrimary}</a>
+              <span className="footer-contact-item">
+                <span className="footer-contact-icon" aria-hidden="true">📞</span>
+                <a href={`tel:${contactData.phonePrimary.replace(/\s+/g, '')}`} style={{ color: 'inherit' }}>{contactData.phonePrimary}</a>
               </span>
-              <span>
-                ✉ <a href={`mailto:${contactData.email}`} style={{ color: 'inherit' }}>{contactData.email}</a>
+              <span className="footer-contact-item">
+                <span className="footer-contact-icon" aria-hidden="true">✉</span>
+                <a href={`mailto:${contactData.email}`} style={{ color: 'inherit' }}>{contactData.email}</a>
               </span>
-              <span>
-                📍 <span>{language === 'ta' ? contactData.addressTa : contactData.addressEn}</span>
+              <span className="footer-contact-item">
+                <span className="footer-contact-icon" aria-hidden="true">📍</span>
+                <span>{language === 'ta' ? contactData.addressTa : contactData.addressEn}</span>
               </span>
               <div style={{ margin: '2px 0' }}>
                 <a
@@ -163,6 +176,20 @@ export function Footer() {
           <span>{t.footerAgency}</span>
         </div>
       </div>
+
+      {/* Floating WhatsApp Button (positioned cleanly above Back to Top) */}
+      <a
+        href={buildWhatsAppEnquiryUrl({ language })}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="floating-whatsapp-btn"
+        aria-label={language === 'ta' ? 'வாட்ஸ்அப்பில் தொடர்பு கொள்ள' : 'Chat on WhatsApp'}
+        title={language === 'ta' ? 'வாட்ஸ்அப்பில் தொடர்பு கொள்ள' : 'Chat on WhatsApp'}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="currentColor">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.81 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.02.89 2.17.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.3.38-.43.51-.15.15-.3.31-.13.6.17.29.76 1.26 1.63 2.04 1.12 1 2.07 1.31 2.36 1.46.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.15.26.1 1.68.79 1.97.94.29.15.48.22.55.34.07.12.07.7-.17 1.38z" />
+        </svg>
+      </a>
 
       {/* Floating Back to Top Button */}
       <button

@@ -32,8 +32,11 @@ export function Story() {
             {t.storyTitle}
           </h2>
           <div className="gold-line"></div>
-          <p>{t.storyP1}</p>
-          {t.storyP2 ? <p>{t.storyP2}</p> : null}
+          <div className="story-desc-full">
+            <p>{t.storyP1}</p>
+            {t.storyP2 ? <p>{t.storyP2}</p> : null}
+          </div>
+          <p className="story-desc-compact">{t.storyCompact}</p>
           <a
             className="btn btn-dark"
             href="#contact"

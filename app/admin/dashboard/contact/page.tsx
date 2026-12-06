@@ -19,6 +19,7 @@ export default function ContactDetailsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
+  const [validationError, setValidationError] = useState('')
 
   const fetchContent = async () => {
     setLoading(true)
@@ -50,7 +51,22 @@ export default function ContactDetailsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!content) return
+    if (!content || saving) return
+
+    const primaryDigits = (content.contact.phonePrimary || '').replace(/\D/g, '')
+    const trimmedEmail = (content.contact.email || '').trim()
+
+    if (!content.contact.phonePrimary?.trim() || primaryDigits.length < 10) {
+      setValidationError('Please enter a valid primary phone number with at least 10 digits.')
+      return
+    }
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      setValidationError('Please enter a valid official enquiries email address.')
+      return
+    }
+
+    setValidationError('')
     setSaving(true)
 
     try {
@@ -186,6 +202,23 @@ export default function ContactDetailsPage() {
         </button>
       </div>
 
+      {validationError && (
+        <div
+          role="alert"
+          style={{
+            padding: '12px 16px',
+            borderRadius: '8px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#b91c1c',
+            fontSize: '0.86rem',
+            fontWeight: 600,
+          }}
+        >
+          {validationError}
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '24px' }}>
         {/* Telephone & Electronic Communication */}
         <div
@@ -230,7 +263,10 @@ export default function ContactDetailsPage() {
               <input
                 type="text"
                 value={c.phonePrimary}
-                onChange={(e) => setContent({ ...content, contact: { ...c, phonePrimary: e.target.value } })}
+                onChange={(e) => {
+                  setContent({ ...content, contact: { ...c, phonePrimary: e.target.value } })
+                  if (validationError) setValidationError('')
+                }}
                 style={{
                   width: '100%',
                   padding: '10px 14px',
@@ -291,7 +327,10 @@ export default function ContactDetailsPage() {
               <input
                 type="email"
                 value={c.email}
-                onChange={(e) => setContent({ ...content, contact: { ...c, email: e.target.value } })}
+                onChange={(e) => {
+                  setContent({ ...content, contact: { ...c, email: e.target.value } })
+                  if (validationError) setValidationError('')
+                }}
                 style={{
                   width: '100%',
                   padding: '10px 14px',

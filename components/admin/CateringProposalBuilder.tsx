@@ -667,8 +667,41 @@ export default function CateringProposalBuilder({
 
   // Save Proposal to Database / API
   const handleSaveProposal = async (targetStatus?: QuotationStatus) => {
-    if (!customerName.trim()) {
+    if (saving) return
+
+    const trimmedName = customerName.trim()
+    const trimmedPhone = customerPhone.trim()
+    const trimmedEmail = customerEmail.trim()
+    const phoneDigits = trimmedPhone.replace(/\D/g, '')
+
+    if (!trimmedName) {
       setErrorMessage('Customer name is required.')
+      return
+    }
+
+    if (
+      !trimmedPhone ||
+      !/^[+\d\s().-]+$/.test(trimmedPhone) ||
+      phoneDigits.length < 10 ||
+      phoneDigits.length > 15 ||
+      /^(\d)\1+$/.test(phoneDigits)
+    ) {
+      setErrorMessage('Please enter a valid customer phone number (10–15 digits).')
+      return
+    }
+
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      setErrorMessage('Please enter a valid customer email address.')
+      return
+    }
+
+    if (!Number.isFinite(guestCount) || guestCount < 1) {
+      setErrorMessage('Guest count must be at least 1.')
+      return
+    }
+
+    if (!Number.isFinite(packageAmount) || packageAmount < 0) {
+      setErrorMessage('Package amount cannot be negative.')
       return
     }
 
@@ -1120,7 +1153,10 @@ export default function CateringProposalBuilder({
                   <input
                     type="text"
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value)
+                      if (errorMessage) setErrorMessage('')
+                    }}
                     placeholder="e.g. S. Meenakshi Sundaram"
                     style={{
                       width: '100%',
@@ -1141,7 +1177,10 @@ export default function CateringProposalBuilder({
                   <input
                     type="text"
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value)
+                      if (errorMessage) setErrorMessage('')
+                    }}
                     placeholder="99445XXXXX"
                     style={{
                       width: '100%',
@@ -1162,7 +1201,10 @@ export default function CateringProposalBuilder({
                   <input
                     type="email"
                     value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerEmail(e.target.value)
+                      if (errorMessage) setErrorMessage('')
+                    }}
                     placeholder="patron@example.com"
                     style={{
                       width: '100%',
@@ -1225,7 +1267,10 @@ export default function CateringProposalBuilder({
                     type="number"
                     min={1}
                     value={guestCount}
-                    onChange={(e) => setGuestCount(Number(e.target.value) || 0)}
+                    onChange={(e) => {
+                      setGuestCount(Number(e.target.value) || 0)
+                      if (errorMessage) setErrorMessage('')
+                    }}
                     style={{
                       width: '100%',
                       padding: '8px 12px',
@@ -2513,7 +2558,10 @@ export default function CateringProposalBuilder({
                       min={0}
                       step={1000}
                       value={packageAmount}
-                      onChange={(e) => setPackageAmount(Number(e.target.value) || 0)}
+                      onChange={(e) => {
+                        setPackageAmount(Number(e.target.value) || 0)
+                        if (errorMessage) setErrorMessage('')
+                      }}
                       style={{
                         width: '100%',
                         padding: '10px 14px 10px 34px',

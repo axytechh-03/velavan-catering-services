@@ -2,6 +2,17 @@
 
 import React, { useState } from 'react'
 import { useLanguage } from '@/context/LanguageContext'
+import { buildWhatsAppEnquiryUrl } from '@/lib/utils'
+
+type EnquiryField = 'name' | 'phone' | 'email' | 'event' | 'otherEvent' | 'date' | 'guests' | 'location'
+
+function getTodayLocalDate(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 export function Enquiry() {
   const { language, t } = useLanguage()
@@ -20,51 +31,147 @@ export function Enquiry() {
     _hp: '',
   })
 
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<EnquiryField, string>>>({})
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const todayStr = getTodayLocalDate()
+
+  const validateField = (
+    field: EnquiryField,
+    value: string,
+    dataSnapshot: typeof formData
+  ): string => {
+    const trimmed = value.trim()
+    const minLenMsg =
+      language === 'ta'
+        ? 'குறைந்தது 2 எழுத்துகளை உள்ளிடவும்.'
+        : 'Please enter at least 2 characters.'
+
+    switch (field) {
+      case 'name':
+        if (!trimmed) return t.formErrorName
+        if (trimmed.length < 2) return minLenMsg
+        return ''
+      case 'phone': {
+        const cleanDigits = trimmed.replace(/\D/g, '')
+        if (
+          !trimmed ||
+          !/^[+\d\s().-]+$/.test(trimmed) ||
+          cleanDigits.length < 10 ||
+          cleanDigits.length > 15 ||
+          /^(\d)\1+$/.test(cleanDigits)
+        ) {
+          return t.formErrorPhone
+        }
+        return ''
+      }
+      case 'email':
+        if (!trimmed) return ''
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+          return t.formErrorEmail
+        }
+        return ''
+      case 'event':
+        if (!trimmed) return t.formErrorEvent
+        return ''
+      case 'otherEvent':
+        if (dataSnapshot.event === 'Other' && !trimmed) {
+          return t.formErrorOtherEvent
+        }
+        return ''
+      case 'date':
+        if (!value || value < getTodayLocalDate()) {
+          return t.formErrorDate
+        }
+        return ''
+      case 'guests': {
+        const guestNum = Number(trimmed)
+        if (
+          !trimmed ||
+          !Number.isFinite(guestNum) ||
+          !Number.isInteger(guestNum) ||
+          guestNum < 1
+        ) {
+          return t.formErrorGuests
+        }
+        return ''
+      }
+      case 'location':
+        if (!trimmed) return t.formErrorLocation
+        if (trimmed.length < 2) return minLenMsg
+        return ''
+      default:
+        return ''
+    }
+  }
+
+  const handleFieldChange = (field: keyof typeof formData, value: string) => {
+    const nextData = { ...formData, [field]: value }
+    setFormData(nextData)
+    if (errorMsg) setErrorMsg('')
+    if (successMsg) setSuccessMsg('')
+
+    if (field === 'event' && value !== 'Other' && fieldErrors.otherEvent) {
+      setFieldErrors((prev) => {
+        const updated = { ...prev }
+        delete updated.otherEvent
+        return updated
+      })
+    }
+
+    const validatedField = field as EnquiryField
+    if (fieldErrors[validatedField]) {
+      const msg = validateField(validatedField, value, nextData)
+      setFieldErrors((prev) => {
+        const updated = { ...prev }
+        if (msg) {
+          updated[validatedField] = msg
+        } else {
+          delete updated[validatedField]
+        }
+        return updated
+      })
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
+
     setErrorMsg('')
     setSuccessMsg('')
 
-    if (!formData.name.trim()) {
-      setErrorMsg(t.formErrorName)
+    const fieldsToValidate: EnquiryField[] = [
+      'name',
+      'phone',
+      'email',
+      'event',
+      ...(formData.event === 'Other' ? (['otherEvent'] as EnquiryField[]) : []),
+      'date',
+      'guests',
+      'location',
+    ]
+
+    const nextErrors: Partial<Record<EnquiryField, string>> = {}
+    for (const field of fieldsToValidate) {
+      const err = validateField(field, formData[field], formData)
+      if (err) {
+        nextErrors[field] = err
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors)
+      const firstInvalidField = fieldsToValidate.find((f) => nextErrors[f])
+      if (firstInvalidField) {
+        document.getElementById(firstInvalidField)?.focus()
+      }
       return
     }
 
-    const cleanPhone = formData.phone.replace(/[^0-9]/g, '')
-    if (!cleanPhone || cleanPhone.length < 10) {
-      setErrorMsg(t.formErrorPhone)
-      return
-    }
-
-    if (!formData.event) {
-      setErrorMsg(t.formErrorEvent)
-      return
-    }
-
-    if (formData.event === 'Other' && !formData.otherEvent.trim()) {
-      setErrorMsg(t.formErrorOtherEvent)
-      return
-    }
-
-    if (!formData.date) {
-      setErrorMsg(t.formErrorDate)
-      return
-    }
-
-    if (!formData.guests || Number(formData.guests) < 1) {
-      setErrorMsg(t.formErrorGuests)
-      return
-    }
-
-    if (!formData.location.trim()) {
-      setErrorMsg(t.formErrorLocation)
-      return
-    }
-
+    setFieldErrors({})
     setSubmitting(true)
 
     const payload = {
@@ -98,6 +205,7 @@ export function Enquiry() {
       const existing = JSON.parse(localStorage.getItem('velavan_enquiries') || '[]')
       localStorage.setItem('velavan_enquiries', JSON.stringify([data.data || payload, ...existing]))
       setSuccessMsg(t.formSuccess)
+      setFieldErrors({})
       setFormData({
         name: '',
         phone: '',
@@ -120,11 +228,15 @@ export function Enquiry() {
   }
 
   const getWhatsAppUrl = () => {
-    const eventName = formData.event === 'Other' ? (formData.otherEvent || 'Event') : (formData.event || 'Celebration')
-    const msg = language === 'ta'
-      ? `வணக்கம் வேலவன் கேட்டரிங்,\n\nஎனது இல்ல விசேஷத்திற்கு கேட்டரிங் மெனு மற்றும் கட்டண விவரங்கள் தேவைப்படுகின்றன:\n\n• பெயர்: ${formData.name || '-'}\n• விசேஷம்: ${eventName}\n• தேதி: ${formData.date || '-'}\n• விருந்தினர் எண்ணிக்கை: ${formData.guests || '-'}\n• இடம்: ${formData.location || '-'}\n\nநன்றி!`
-      : `Hello Velavan Catering,\n\nI would like to inquire about catering services for our upcoming event:\n\n• Name: ${formData.name || '-'}\n• Event: ${eventName}\n• Date: ${formData.date || '-'}\n• Expected Guests: ${formData.guests || '-'}\n• Location: ${formData.location || '-'}\n\nPlease share suitable menu proposals. Thank you!`
-    return `https://wa.me/919080309584?text=${encodeURIComponent(msg)}`
+    return buildWhatsAppEnquiryUrl({
+      language,
+      name: formData.name,
+      event: formData.event,
+      otherEvent: formData.otherEvent,
+      date: formData.date,
+      guests: formData.guests,
+      location: formData.location,
+    })
   }
 
   return (
@@ -141,30 +253,32 @@ export function Enquiry() {
           <div className="gold-line"></div>
           <p>{t.enquiryDesc}</p>
 
-          <div className="contact-point">
-            <span className="point-bullet">✦</span>
-            <div>
-              <b>{t.enquiryPoint1Title}</b>
-              <span>{t.enquiryPoint1Desc}</span>
+          <div className="enquiry-points-grid">
+            <div className="contact-point">
+              <span className="point-bullet">✦</span>
+              <div>
+                <b>{t.enquiryPoint1Title}</b>
+                <span>{t.enquiryPoint1Desc}</span>
+              </div>
             </div>
-          </div>
-          <div className="contact-point">
-            <span className="point-bullet">✦</span>
-            <div>
-              <b>{t.enquiryPoint2Title}</b>
-              <span>{t.enquiryPoint2Desc}</span>
+            <div className="contact-point">
+              <span className="point-bullet">✦</span>
+              <div>
+                <b>{t.enquiryPoint2Title}</b>
+                <span>{t.enquiryPoint2Desc}</span>
+              </div>
             </div>
-          </div>
-          <div className="contact-point">
-            <span className="point-bullet">✦</span>
-            <div>
-              <b>{t.enquiryPoint3Title}</b>
-              <span>{t.enquiryPoint3Desc}</span>
+            <div className="contact-point">
+              <span className="point-bullet">✦</span>
+              <div>
+                <b>{t.enquiryPoint3Title}</b>
+                <span>{t.enquiryPoint3Desc}</span>
+              </div>
             </div>
           </div>
 
           {/* Quick WhatsApp Connect */}
-          <div style={{ marginTop: '28px' }}>
+          <div className="enquiry-whatsapp-wrap" style={{ marginTop: '28px' }}>
             <a
               href={getWhatsAppUrl()}
               target="_blank"
@@ -214,54 +328,77 @@ export function Enquiry() {
           <h3>{t.formTitle}</h3>
           <div className="form-grid">
             {/* 1. Customer Name */}
-            <div className="field full">
+            <div className={`field full${fieldErrors.name ? ' has-error' : ''}`}>
               <label htmlFor="name">{t.formNameLabel}</label>
               <input
                 id="name"
                 name="name"
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                onChange={(e) => handleFieldChange('name', e.target.value)}
                 required
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? 'name-error' : undefined}
                 placeholder={t.formNamePlaceholder}
               />
+              {fieldErrors.name && (
+                <span id="name-error" className="field-error-msg" role="alert">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
 
             {/* 2. Phone Number */}
-            <div className="field">
+            <div className={`field${fieldErrors.phone ? ' has-error' : ''}`}>
               <label htmlFor="phone">{t.formPhoneLabel}</label>
               <input
                 id="phone"
                 name="phone"
                 type="tel"
                 value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                onChange={(e) => handleFieldChange('phone', e.target.value)}
                 required
+                aria-invalid={Boolean(fieldErrors.phone)}
+                aria-describedby={fieldErrors.phone ? 'phone-error' : undefined}
                 placeholder={t.formPhonePlaceholder}
               />
+              {fieldErrors.phone && (
+                <span id="phone-error" className="field-error-msg" role="alert">
+                  {fieldErrors.phone}
+                </span>
+              )}
             </div>
 
             {/* 3. Email Address */}
-            <div className="field">
+            <div className={`field${fieldErrors.email ? ' has-error' : ''}`}>
               <label htmlFor="email">{t.formEmailLabel}</label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                onChange={(e) => handleFieldChange('email', e.target.value)}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                 placeholder={t.formEmailPlaceholder}
               />
+              {fieldErrors.email && (
+                <span id="email-error" className="field-error-msg" role="alert">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
 
             {/* 4. Event Type */}
-            <div className="field">
+            <div className={`field${fieldErrors.event ? ' has-error' : ''}`}>
               <label htmlFor="event">{t.formEventLabel}</label>
               <select
                 id="event"
                 name="event"
                 value={formData.event}
-                onChange={(e) => setFormData({ ...formData, event: e.target.value })}
+                onChange={(e) => handleFieldChange('event', e.target.value)}
                 required
+                aria-invalid={Boolean(fieldErrors.event)}
+                aria-describedby={fieldErrors.event ? 'event-error' : undefined}
               >
                 <option value="">{t.formEventPlaceholder}</option>
                 <option value="Wedding">
@@ -292,11 +429,16 @@ export function Enquiry() {
                   {language === 'ta' ? 'மற்ற நிகழ்வு (Other - கீழே குறிப்பிடவும்)' : 'Other (Specify Below)'}
                 </option>
               </select>
+              {fieldErrors.event && (
+                <span id="event-error" className="field-error-msg" role="alert">
+                  {fieldErrors.event}
+                </span>
+              )}
             </div>
 
             {/* 4B. Conditional Other Event Type Field */}
             {formData.event === 'Other' && (
-              <div className="field full conditional-field">
+              <div className={`field full conditional-field${fieldErrors.otherEvent ? ' has-error' : ''}`}>
                 <label htmlFor="otherEvent">
                   {t.formOtherEventLabel}
                 </label>
@@ -304,41 +446,64 @@ export function Enquiry() {
                   id="otherEvent"
                   name="otherEvent"
                   value={formData.otherEvent}
-                  onChange={(e) => setFormData({ ...formData, otherEvent: e.target.value })}
+                  onChange={(e) => handleFieldChange('otherEvent', e.target.value)}
                   required
+                  aria-invalid={Boolean(fieldErrors.otherEvent)}
+                  aria-describedby={fieldErrors.otherEvent ? 'otherEvent-error' : undefined}
                   placeholder={t.formOtherEventPlaceholder}
-                  style={{ borderColor: 'var(--gold)', background: '#fff' }}
+                  style={{ borderColor: fieldErrors.otherEvent ? undefined : 'var(--gold)', background: '#fff' }}
                   autoFocus
                 />
+                {fieldErrors.otherEvent && (
+                  <span id="otherEvent-error" className="field-error-msg" role="alert">
+                    {fieldErrors.otherEvent}
+                  </span>
+                )}
               </div>
             )}
 
             {/* 5. Event Date */}
-            <div className="field">
+            <div className={`field${fieldErrors.date ? ' has-error' : ''}`}>
               <label htmlFor="date">{t.formDateLabel}</label>
               <input
                 id="date"
                 name="date"
                 type="date"
+                min={todayStr}
                 value={formData.date}
-                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                onChange={(e) => handleFieldChange('date', e.target.value)}
                 required
+                aria-invalid={Boolean(fieldErrors.date)}
+                aria-describedby={fieldErrors.date ? 'date-error' : undefined}
               />
+              {fieldErrors.date && (
+                <span id="date-error" className="field-error-msg" role="alert">
+                  {fieldErrors.date}
+                </span>
+              )}
             </div>
 
             {/* 6. Expected Guests */}
-            <div className="field">
+            <div className={`field${fieldErrors.guests ? ' has-error' : ''}`}>
               <label htmlFor="guests">{t.formGuestsLabel}</label>
               <input
                 id="guests"
                 name="guests"
                 type="number"
                 min="1"
+                step="1"
                 value={formData.guests}
-                onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
+                onChange={(e) => handleFieldChange('guests', e.target.value)}
                 required
+                aria-invalid={Boolean(fieldErrors.guests)}
+                aria-describedby={fieldErrors.guests ? 'guests-error' : undefined}
                 placeholder={t.formGuestsPlaceholder}
               />
+              {fieldErrors.guests && (
+                <span id="guests-error" className="field-error-msg" role="alert">
+                  {fieldErrors.guests}
+                </span>
+              )}
             </div>
 
             {/* 7. Food Preference */}
@@ -348,7 +513,7 @@ export function Enquiry() {
                 id="food"
                 name="food"
                 value={formData.food}
-                onChange={(e) => setFormData({ ...formData, food: e.target.value })}
+                onChange={(e) => handleFieldChange('food', e.target.value)}
               >
                 <option value="Vegetarian">
                   {language === 'ta' ? 'தூய சைவம் (Vegetarian)' : 'Vegetarian'}
@@ -363,16 +528,23 @@ export function Enquiry() {
             </div>
 
             {/* 8. Event Location / Venue */}
-            <div className="field full">
+            <div className={`field full${fieldErrors.location ? ' has-error' : ''}`}>
               <label htmlFor="location">{t.formLocationLabel}</label>
               <input
                 id="location"
                 name="location"
                 value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                onChange={(e) => handleFieldChange('location', e.target.value)}
                 required
+                aria-invalid={Boolean(fieldErrors.location)}
+                aria-describedby={fieldErrors.location ? 'location-error' : undefined}
                 placeholder={t.formLocationPlaceholder}
               />
+              {fieldErrors.location && (
+                <span id="location-error" className="field-error-msg" role="alert">
+                  {fieldErrors.location}
+                </span>
+              )}
             </div>
 
             {/* 9. Additional Requirements */}
@@ -383,7 +555,7 @@ export function Enquiry() {
                 name="notes"
                 rows={3}
                 value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                onChange={(e) => handleFieldChange('notes', e.target.value)}
                 placeholder={t.formNotesPlaceholder}
               />
             </div>

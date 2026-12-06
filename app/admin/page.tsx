@@ -100,6 +100,19 @@ export default function StandaloneAdminLoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
+
+    const trimmedIdentity = emailOrUsername.trim()
+    if (!trimmedIdentity) {
+      setErrorMessage('Please enter your administrator email or ID.')
+      return
+    }
+
+    if (!password) {
+      setErrorMessage('Please enter your security password.')
+      return
+    }
+
     setErrorMessage('')
     setLoading(true)
 
@@ -108,8 +121,8 @@ export default function StandaloneAdminLoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: emailOrUsername,
-          email: emailOrUsername,
+          username: trimmedIdentity,
+          email: trimmedIdentity,
           password,
         }),
       })
@@ -347,7 +360,10 @@ export default function StandaloneAdminLoginPage() {
               <input
                 type="text"
                 value={emailOrUsername}
-                onChange={(e) => setEmailOrUsername(e.target.value)}
+                onChange={(e) => {
+                  setEmailOrUsername(e.target.value)
+                  if (errorMessage) setErrorMessage('')
+                }}
                 placeholder="axy.techh@gmail.com"
                 required
                 style={{
@@ -428,7 +444,10 @@ export default function StandaloneAdminLoginPage() {
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  if (errorMessage) setErrorMessage('')
+                }}
                 placeholder="Enter admin password"
                 required
                 style={{

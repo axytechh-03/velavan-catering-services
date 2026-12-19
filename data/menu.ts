@@ -1,3 +1,5 @@
+export type MenuType = 'veg' | 'nonveg'
+
 export interface MenuItem {
   id: string
   categoryId: string
@@ -8,6 +10,7 @@ export interface MenuItem {
   badge?: string
   isSignature?: boolean
   isLive?: boolean
+  isVeg?: boolean
 }
 
 export interface MenuCategory {
@@ -16,23 +19,61 @@ export interface MenuCategory {
   nameTa: string
   iconName: string
   badge?: string
+  menuType?: MenuType
 }
 
 export const menuCategories: MenuCategory[] = [
-  { id: 'sweets', nameEn: 'Traditional Sweets', nameTa: 'ஸ்வீட் வகைகள்', iconName: 'Sparkles', badge: 'Pure Ghee' },
-  { id: 'soups', nameEn: 'Aromatic Soups', nameTa: 'சூப் வகைகள்', iconName: 'Soup', badge: 'Hot Starters' },
-  { id: 'welcomeDrinks', nameEn: 'Welcome Coolers & Shakes', nameTa: 'வெல்கம் டிரிங்க்ஸ்', iconName: 'GlassWater', badge: 'Fresh Fruits' },
-  { id: 'idliBreakfast', nameEn: 'Idli & Morning Tiffin', nameTa: 'இட்லி & காலை சிற்றுண்டி', iconName: 'Utensils', badge: 'Breakfast Special' },
-  { id: 'dosaRoast', nameEn: 'Crispy Dosas & Uthappams', nameTa: 'தோசை & ஊத்தப்பம்', iconName: 'Flame', badge: 'Live Tawa Counter' },
-  { id: 'biryaniPulao', nameEn: 'Dum Biryanis & Pulaos', nameTa: 'பிரியாணி & புலாவ் வகைகள்', iconName: 'Flame', badge: 'Seeraga Samba' },
-  { id: 'starters', nameEn: 'Starters & Crisps', nameTa: 'ஸ்டார்ட்டர் வகைகள்', iconName: 'Cookie', badge: 'Crispy Hot' },
-  { id: 'rotisBreads', nameEn: 'Rotis, Parottas & Breads', nameTa: 'ரொட்டி & புரோட்டா வகைகள்', iconName: 'Wheat', badge: 'Live Counter' },
-  { id: 'graviesCurries', nameEn: 'Rich Gravies & Curries', nameTa: 'கிரேவி & குழம்பு வகைகள்', iconName: 'ChefHat', badge: 'Traditional Spices' },
-  { id: 'chutneysSambars', nameEn: 'Chutneys, Sambars & Kuzhambus', nameTa: 'சட்னி, சாம்பார் & குழம்பு வகைகள்', iconName: 'UtensilsCrossed', badge: 'Authentic Kongu' },
-  { id: 'riceRasam', nameEn: 'Rice Specialties & Rasam', nameTa: 'சாதம் & ரசம் வகைகள்', iconName: 'Bowl', badge: 'Herbal & Traditional' },
-  { id: 'payasamDesserts', nameEn: 'Payasam & Royal Desserts', nameTa: 'பாயாசம் & டெசர்ட்', iconName: 'IceCream', badge: 'Wedding Special' },
-  { id: 'lunchVegetables', nameEn: 'Feast Poriyals & Kootu', nameTa: 'மதிய விருந்து காய்கறிகள்', iconName: 'Salad', badge: 'Farm Fresh' },
-  { id: 'beveragesPan', nameEn: 'Pickles, Hot Milk & Paan', nameTa: 'ஊறுகாய், பானங்கள் & தாம்பூலம்', iconName: 'Coffee', badge: 'Traditional Finish' },
+  { id: 'sweets', nameEn: 'Traditional Sweets', nameTa: 'ஸ்வீட் வகைகள்', iconName: 'Sparkles', badge: 'Pure Ghee', menuType: 'veg' },
+  { id: 'soups', nameEn: 'Aromatic Soups', nameTa: 'சூப் வகைகள்', iconName: 'Soup', badge: 'Hot Starters', menuType: 'veg' },
+  { id: 'welcomeDrinks', nameEn: 'Welcome Coolers & Shakes', nameTa: 'வெல்கம் டிரிங்க்ஸ்', iconName: 'GlassWater', badge: 'Fresh Fruits', menuType: 'veg' },
+  { id: 'idliBreakfast', nameEn: 'Idli & Morning Tiffin', nameTa: 'இட்லி & காலை சிற்றுண்டி', iconName: 'Utensils', badge: 'Breakfast Special', menuType: 'veg' },
+  { id: 'dosaRoast', nameEn: 'Crispy Dosas & Uthappams', nameTa: 'தோசை & ஊத்தப்பம்', iconName: 'Flame', badge: 'Live Tawa Counter', menuType: 'veg' },
+  { id: 'biryaniPulao', nameEn: 'Dum Biryanis & Pulaos', nameTa: 'பிரியாணி & புலாவ் வகைகள்', iconName: 'Flame', badge: 'Seeraga Samba', menuType: 'veg' },
+  { id: 'starters', nameEn: 'Starters & Crisps', nameTa: 'ஸ்டார்ட்டர் வகைகள்', iconName: 'Cookie', badge: 'Crispy Hot', menuType: 'veg' },
+  { id: 'rotisBreads', nameEn: 'Rotis, Parottas & Breads', nameTa: 'ரொட்டி & புரோட்டா வகைகள்', iconName: 'Wheat', badge: 'Live Counter', menuType: 'veg' },
+  { id: 'graviesCurries', nameEn: 'Rich Gravies & Curries', nameTa: 'கிரேவி & குழம்பு வகைகள்', iconName: 'ChefHat', badge: 'Traditional Spices', menuType: 'veg' },
+  { id: 'chutneysSambars', nameEn: 'Chutneys, Sambars & Kuzhambus', nameTa: 'சட்னி, சாம்பார் & குழம்பு வகைகள்', iconName: 'UtensilsCrossed', badge: 'Authentic Kongu', menuType: 'veg' },
+  { id: 'riceRasam', nameEn: 'Rice Specialties & Rasam', nameTa: 'சாதம் & ரசம் வகைகள்', iconName: 'Bowl', badge: 'Herbal & Traditional', menuType: 'veg' },
+  { id: 'payasamDesserts', nameEn: 'Payasam & Royal Desserts', nameTa: 'பாயாசம் & டெசர்ட்', iconName: 'IceCream', badge: 'Wedding Special', menuType: 'veg' },
+  { id: 'lunchVegetables', nameEn: 'Feast Poriyals & Kootu', nameTa: 'மதிய விருந்து காய்கறிகள்', iconName: 'Salad', badge: 'Farm Fresh', menuType: 'veg' },
+  { id: 'beveragesPan', nameEn: 'Pickles, Hot Milk & Paan', nameTa: 'ஊறுகாய், பானங்கள் & தாம்பூலம்', iconName: 'Coffee', badge: 'Traditional Finish', menuType: 'veg' },
+]
+
+export const nonVegMenuCategories: MenuCategory[] = [
+  { id: 'nv-starters', nameEn: 'Starters', nameTa: 'ஸ்டார்ட்டர் வகைகள்', iconName: 'Flame', menuType: 'nonveg' },
+  { id: 'nv-main-course', nameEn: 'Main Course', nameTa: 'முதன்மை உணவு வகைகள்', iconName: 'ChefHat', menuType: 'nonveg' },
+  { id: 'nv-biryani-pulao', nameEn: 'Biryani & Pulao', nameTa: 'பிரியாணி & புலாவ் வகைகள்', iconName: 'Flame', menuType: 'nonveg' },
+  { id: 'nv-rolls-pasta-sandwiches', nameEn: 'Rolls, Pasta & Sandwiches', nameTa: 'ரோல்ஸ், பாஸ்தா & சான்ட்விச்', iconName: 'Sandwich', menuType: 'nonveg' },
+]
+
+export const allMenuCategories: MenuCategory[] = [
+  ...menuCategories,
+  ...nonVegMenuCategories,
+]
+
+export const nonVegMenuItems: MenuItem[] = [
+  // 1. Starters
+  { id: 'nv-st-1', categoryId: 'nv-starters', nameEn: 'Chicken Nuggets', nameTa: 'சிக்கன் நக்கெட்ஸ்', isVeg: false },
+  { id: 'nv-st-2', categoryId: 'nv-starters', nameEn: 'Peri Peri Chicken Nuggets', nameTa: 'பெரி பெரி சிக்கன் நக்கெட்ஸ்', isVeg: false },
+  { id: 'nv-st-3', categoryId: 'nv-starters', nameEn: 'Chicken Manchurian', nameTa: 'சிக்கன் மஞ்சூரியன்', isVeg: false },
+  { id: 'nv-st-4', categoryId: 'nv-starters', nameEn: 'Fried Chicken', nameTa: 'ஃப்ரைடு சிக்கன்', isVeg: false },
+
+  // 2. Main Course
+  { id: 'nv-mc-1', categoryId: 'nv-main-course', nameEn: 'Butter Chicken', nameTa: 'பட்டர் சிக்கன்', isVeg: false },
+  { id: 'nv-mc-2', categoryId: 'nv-main-course', nameEn: 'Hyderabad Chicken Curry', nameTa: 'ஹைதராபாத் சிக்கன் கறி', isVeg: false },
+  { id: 'nv-mc-3', categoryId: 'nv-main-course', nameEn: 'Pepper Chicken Gravy', nameTa: 'பெப்பர் சிக்கன் கிரேவி', isVeg: false },
+
+  // 3. Biryani & Pulao
+  { id: 'nv-bp-1', categoryId: 'nv-biryani-pulao', nameEn: 'Ambur Chicken Biryani', nameTa: 'ஆம்பூர் சிக்கன் பிரியாணி', isVeg: false },
+  { id: 'nv-bp-2', categoryId: 'nv-biryani-pulao', nameEn: 'Mutton Biryani', nameTa: 'மட்டன் பிரியாணி', isVeg: false },
+  { id: 'nv-bp-3', categoryId: 'nv-biryani-pulao', nameEn: 'Chicken Biryani', nameTa: 'சிக்கன் பிரியாணி', isVeg: false },
+  { id: 'dish-1797674129475', categoryId: 'nv-biryani-pulao', nameEn: 'Dindigul mutton biryani', nameTa: 'திண்டுக்கல் மட்டன் பிரியாணி', isSignature: true, isVeg: false },
+
+  // 4. Rolls, Pasta & Sandwiches
+  { id: 'nv-rp-1', categoryId: 'nv-rolls-pasta-sandwiches', nameEn: 'Chicken Kathi Roll', nameTa: 'சிக்கன் காத்தி ரோல்', isVeg: false },
+  { id: 'nv-rp-2', categoryId: 'nv-rolls-pasta-sandwiches', nameEn: 'Chicken Tikka Kathi Roll', nameTa: 'சிக்கன் டிக்கா காத்தி ரோல்', isVeg: false },
+  { id: 'nv-rp-3', categoryId: 'nv-rolls-pasta-sandwiches', nameEn: 'Non Veg Pasta', nameTa: 'நான் வெஜ் பாஸ்தா', isVeg: false },
+  { id: 'nv-rp-4', categoryId: 'nv-rolls-pasta-sandwiches', nameEn: 'Veg & Non Veg Sandwich', nameTa: 'வெஜ் & நான் வெஜ் சான்ட்விச்', isVeg: false },
 ]
 
 export const menuItems: MenuItem[] = [

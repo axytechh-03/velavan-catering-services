@@ -22,7 +22,14 @@ import {
   toActivityDbRow,
   isUUID,
 } from './cms-mappers'
-import { menuCategories as seedCategories, menuItems as seedItems, MenuItem, MenuCategory } from '../data/menu'
+import {
+  menuCategories as seedCategories,
+  nonVegMenuCategories as seedNonVegCategories,
+  nonVegMenuItems as seedNonVegItems,
+  menuItems as seedItems,
+  MenuItem,
+  MenuCategory,
+} from '../data/menu'
 import { servicesData as seedServicesRaw } from '../data/services'
 
 // ============================================================================
@@ -1395,9 +1402,34 @@ export async function getMenuData(): Promise<{ categories: MenuCategoryRecord[];
   if (catsRes.error) throw new Error(`Failed to fetch categories: ${catsRes.error.message}`)
   if (itemsRes.error) throw new Error(`Failed to fetch menu items: ${itemsRes.error.message}`)
 
+  const dbCategories = (catsRes.data || []).map(toMenuCategoryRecord)
+  const hasVegCategories = dbCategories.some((c) => c.menuType !== 'nonveg')
+  const hasNonVegCategories = dbCategories.some((c) => c.menuType === 'nonveg')
+
+  const mergedCategories: MenuCategoryRecord[] = [...dbCategories]
+  if (!hasVegCategories) {
+    mergedCategories.push(
+      ...seedCategories.map((c, idx) => ({ ...c, active: true, order: idx + 1 }))
+    )
+  }
+  if (!hasNonVegCategories) {
+    mergedCategories.push(
+      ...seedNonVegCategories.map((c, idx) => ({ ...c, active: true, order: idx + 15 }))
+    )
+  }
+
+  const dbItems = (itemsRes.data || []).map(toMenuItemRecord)
+  const hasNonVegItems = dbItems.some((item) => item.categoryId.startsWith('nv-') || item.isVeg === false)
+  const mergedItems: MenuItemRecord[] = hasNonVegItems
+    ? dbItems
+    : [
+        ...dbItems,
+        ...seedNonVegItems.map((item, idx) => ({ ...item, active: true, order: dbItems.length + idx + 1 })),
+      ]
+
   return {
-    categories: (catsRes.data || []).map(toMenuCategoryRecord),
-    items: (itemsRes.data || []).map(toMenuItemRecord),
+    categories: mergedCategories,
+    items: mergedItems,
   }
 }
 export const getMenuDataAsync = getMenuData

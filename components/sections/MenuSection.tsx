@@ -2,7 +2,15 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { useLanguage } from '@/context/LanguageContext'
-import { menuCategories, menuItems } from '@/data/menu'
+import {
+  allMenuCategories,
+  menuItems,
+  nonVegMenuItems,
+  MenuCategory,
+  MenuItem,
+  MenuType,
+} from '@/data/menu'
+import { MENU_BADGE_TRANSLATIONS_TA } from '@/data/translations'
 import { useCard3DTilt } from '@/lib/motion/useCard3DTilt'
 import {
   Sparkles,
@@ -18,12 +26,31 @@ import {
   IceCream,
   Salad,
   Coffee,
+  Sandwich,
   ArrowLeft,
   ArrowRight,
   Search,
   X,
   LucideIcon,
 } from 'lucide-react'
+
+const iconByName: Record<string, LucideIcon> = {
+  Sparkles,
+  Soup,
+  GlassWater,
+  Utensils,
+  Flame,
+  Cookie,
+  Wheat,
+  ChefHat,
+  UtensilsCrossed,
+  Bowl: CookingPot,
+  CookingPot,
+  IceCream,
+  Salad,
+  Coffee,
+  Sandwich,
+}
 
 // Dedicated icon map for each category
 const categoryIconMap: Record<string, LucideIcon> = {
@@ -41,6 +68,10 @@ const categoryIconMap: Record<string, LucideIcon> = {
   payasamDesserts: IceCream,
   lunchVegetables: Salad,
   beveragesPan: Coffee,
+  'nv-starters': Flame,
+  'nv-main-course': ChefHat,
+  'nv-biryani-pulao': Flame,
+  'nv-rolls-pasta-sandwiches': Sandwich,
 }
 
 // Subtle, elegant food-themed watermark illustrations for each menu category
@@ -59,14 +90,18 @@ const categoryWatermarkMap: Record<string, string> = {
   payasamDesserts: '/images/menu-watermarks/payasam-desserts.svg',
   lunchVegetables: '/images/menu-watermarks/lunch-vegetables.svg',
   beveragesPan: '/images/menu-watermarks/beverages-pan.svg',
+  'nv-starters': '/images/menu-watermarks/starters.svg',
+  'nv-main-course': '/images/menu-watermarks/gravies-curries.svg',
+  'nv-biryani-pulao': '/images/menu-watermarks/biryani-pulao.svg',
+  'nv-rolls-pasta-sandwiches': '/images/menu-watermarks/rotis-breads.svg',
 }
 
 interface MenuCategoryButtonProps {
-  cat: any
+  cat: MenuCategory
   idx: number
   dishCount: number
   language: string
-  IconComponent: any
+  IconComponent: LucideIcon
   watermark: string
   onSelect: (id: string) => void
 }
@@ -87,7 +122,7 @@ function MenuCategoryButton({
     <button
       ref={btnRef}
       type="button"
-      className="menu-category-card reveal-up"
+      className="menu-category-card reveal-up is-revealed"
       style={{ transitionDelay: `${(idx % 4) * 0.08}s` }}
       onClick={() => onSelect(cat.id)}
       aria-label={`View ${cat.nameEn} dishes`}
@@ -106,7 +141,9 @@ function MenuCategoryButton({
           <IconComponent size={22} className="cat-icon" />
         </div>
         {cat.badge && (
-          <span className="cat-badge-tag">{cat.badge}</span>
+          <span className="cat-badge-tag">
+            {language === 'ta' ? MENU_BADGE_TRANSLATIONS_TA[cat.badge] || cat.badge : cat.badge}
+          </span>
         )}
       </div>
 
@@ -137,8 +174,9 @@ function MenuCategoryButton({
 export function MenuSection() {
   const { language, t } = useLanguage()
 
-  const [categoriesList, setCategoriesList] = useState(menuCategories)
-  const [itemsList, setItemsList] = useState(menuItems)
+  const [menuType, setMenuType] = useState<MenuType>('veg')
+  const [categoriesList, setCategoriesList] = useState<MenuCategory[]>(allMenuCategories)
+  const [itemsList, setItemsList] = useState<MenuItem[]>([...menuItems, ...nonVegMenuItems])
 
   // Fetch dynamic CMS data if available
   useEffect(() => {
@@ -151,7 +189,7 @@ export function MenuSection() {
             if (json.data.categories && json.data.categories.length > 0) {
               setCategoriesList(json.data.categories)
             }
-            if (json.data.items && json.data.items.length > 0) {
+            if (Array.isArray(json.data.items) && json.data.items.length > 0) {
               setItemsList(json.data.items)
             }
           }
@@ -168,45 +206,68 @@ export function MenuSection() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState<string>('')
 
-  // Selected category object
+  // Categories matching active menuType ('veg' by default, 'nonveg' when selected)
+  const activeCategories = useMemo(() => {
+    return categoriesList.filter((cat) => {
+      const resolvedType: MenuType =
+        cat.menuType === 'nonveg' || cat.id.startsWith('nv-') ? 'nonveg' : 'veg'
+      return resolvedType === menuType
+    })
+  }, [categoriesList, menuType])
+
+  // Items strictly isolated to active menuType categories
+  const activeCategoryIds = useMemo(
+    () => new Set(activeCategories.map((c) => c.id)),
+    [activeCategories]
+  )
+
+  const activeItems = useMemo(() => {
+    return itemsList.filter((item) => {
+      if (!activeCategoryIds.has(item.categoryId)) return false
+      if (menuType === 'veg') return item.isVeg !== false
+      return true
+    })
+  }, [itemsList, activeCategoryIds, menuType])
+
+  // Selected category object (strictly from active menuType categories)
   const selectedCategory = useMemo(() => {
     if (!selectedCategoryId) return null
-    return categoriesList.find((c) => c.id === selectedCategoryId) || null
-  }, [selectedCategoryId, categoriesList])
+    return activeCategories.find((c) => c.id === selectedCategoryId) || null
+  }, [selectedCategoryId, activeCategories])
 
   // Current category index for prev/next navigation
   const currentIndex = useMemo(() => {
     if (!selectedCategoryId) return -1
-    return categoriesList.findIndex((c) => c.id === selectedCategoryId)
-  }, [selectedCategoryId, categoriesList])
+    return activeCategories.findIndex((c) => c.id === selectedCategoryId)
+  }, [selectedCategoryId, activeCategories])
 
-  const prevCategory = currentIndex > 0 ? categoriesList[currentIndex - 1] : null
+  const prevCategory = currentIndex > 0 ? activeCategories[currentIndex - 1] : null
   const nextCategory =
-    currentIndex >= 0 && currentIndex < categoriesList.length - 1
-      ? categoriesList[currentIndex + 1]
+    currentIndex >= 0 && currentIndex < activeCategories.length - 1
+      ? activeCategories[currentIndex + 1]
       : null
 
-  // Dishes belonging ONLY to the selected category (never any other category)
+  // Dishes belonging ONLY to the selected category
   const categoryDishes = useMemo(() => {
     if (!selectedCategoryId) return []
-    return itemsList.filter((item) => item.categoryId === selectedCategoryId)
-  }, [selectedCategoryId, itemsList])
+    return activeItems.filter((item) => item.categoryId === selectedCategoryId)
+  }, [selectedCategoryId, activeItems])
 
-  // Global search across the complete menu dataset (all 14 categories)
+  // Search only across the active menu type's items and categories
   const globalMatchingDishes = useMemo(() => {
     const q = searchQuery.toLowerCase().trim()
     if (!q) return []
-    return itemsList.filter((dish) => {
+    return activeItems.filter((dish) => {
       const matchEn = dish.nameEn.toLowerCase().includes(q)
       const matchTa = dish.nameTa.toLowerCase().includes(q)
       const matchDescEn = dish.descEn ? dish.descEn.toLowerCase().includes(q) : false
       const matchDescTa = dish.descTa ? dish.descTa.toLowerCase().includes(q) : false
-      const cat = categoriesList.find((c) => c.id === dish.categoryId)
+      const cat = activeCategories.find((c) => c.id === dish.categoryId)
       const matchCatEn = cat ? cat.nameEn.toLowerCase().includes(q) : false
       const matchCatTa = cat ? cat.nameTa.toLowerCase().includes(q) : false
       return matchEn || matchTa || matchDescEn || matchDescTa || matchCatEn || matchCatTa
     })
-  }, [searchQuery, itemsList, categoriesList])
+  }, [searchQuery, activeItems, activeCategories])
 
   // Scroll smoothly to menu section top
   const scrollToMenuTop = () => {
@@ -214,6 +275,13 @@ export function MenuSection() {
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+  }
+
+  const handleSelectMenuType = (nextType: MenuType) => {
+    if (nextType === menuType) return
+    setMenuType(nextType)
+    setSelectedCategoryId(null)
+    setSearchQuery('')
   }
 
   const handleSelectCategory = (catId: string) => {
@@ -229,7 +297,11 @@ export function MenuSection() {
   }
 
   const getCategory = (catId: string) => {
-    return categoriesList.find((c) => c.id === catId)
+    return activeCategories.find((c) => c.id === catId)
+  }
+
+  const resolveCategoryIcon = (cat: MenuCategory): LucideIcon => {
+    return categoryIconMap[cat.id] || iconByName[cat.iconName] || Sparkles
   }
 
   const isSearching = searchQuery.trim().length > 0
@@ -246,7 +318,43 @@ export function MenuSection() {
         </div>
 
         {/* =========================================================================
-            GLOBAL DISH SEARCH BAR (Visible across category overview and categories)
+            VEGETARIAN / NON-VEGETARIAN MENU SELECTOR
+           ========================================================================= */}
+        <div className="menu-type-selector-wrap reveal-up" style={{ transitionDelay: '0.05s' }}>
+          <div
+            className="menu-type-selector"
+            role="tablist"
+            aria-label={language === 'ta' ? 'உணவு வகை தேர்வு' : 'Menu type selector'}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={menuType === 'veg'}
+              className={`menu-type-btn ${menuType === 'veg' ? 'active' : ''}`}
+              onClick={() => handleSelectMenuType('veg')}
+            >
+              <span className="menu-type-indicator veg" aria-hidden="true">
+                <span className="menu-type-dot"></span>
+              </span>
+              <span>{t.menuTabVeg}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={menuType === 'nonveg'}
+              className={`menu-type-btn ${menuType === 'nonveg' ? 'active' : ''}`}
+              onClick={() => handleSelectMenuType('nonveg')}
+            >
+              <span className="menu-type-indicator nonveg" aria-hidden="true">
+                <span className="menu-type-dot"></span>
+              </span>
+              <span>{t.menuTabNonveg}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* =========================================================================
+            GLOBAL DISH SEARCH BAR (Scoped to selected menu type)
            ========================================================================= */}
         <div className="menu-global-search-wrap reveal-up" style={{ transitionDelay: '0.08s' }}>
           <div className="menu-global-search-box">
@@ -257,18 +365,20 @@ export function MenuSection() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
-                language === 'ta'
-                  ? 'எங்கள் முழு மெனுவிலும் உணவைத் தேடுங்கள் (எ.கா: முந்திரி, தோசை, பிரியாணி, ரசம்)...'
-                  : 'Search any dish across our entire menu (e.g. Kaju, Dosa, Biryani, Rasam)...'
+                menuType === 'nonveg'
+                  ? language === 'ta'
+                    ? 'அசைவ உணவு வகைகளைத் தேடுங்கள்...'
+                    : 'Search non-vegetarian dishes...'
+                  : t.menuSearchPlaceholder
               }
-              aria-label={language === 'ta' ? 'மெனு தேடல்' : 'Search dishes'}
+              aria-label={t.menuSearchAriaLabel}
             />
             {searchQuery && (
               <button
                 type="button"
                 className="menu-search-clear-btn"
                 onClick={() => setSearchQuery('')}
-                aria-label={language === 'ta' ? 'தேடலை அழிக்கவும்' : 'Clear search'}
+                aria-label={t.menuSearchClearAriaLabel}
               >
                 <X size={15} />
               </button>
@@ -284,20 +394,21 @@ export function MenuSection() {
             <div className="menu-search-results-header">
               <div>
                 <h3 className="search-results-title serif">
-                  {language === 'ta' ? (
-                    <>
-                      <span>"{searchQuery}"</span> க்கான தேடல் முடிவுகள் ({globalMatchingDishes.length})
-                    </>
-                  ) : (
-                    <>
-                      Search Results for <span>"{searchQuery}"</span> ({globalMatchingDishes.length} dishes found)
-                    </>
-                  )}
+                  {t.menuSearchResultsTitlePrefix}
+                  <span>&ldquo;{searchQuery}&rdquo;</span>
+                  {t.menuSearchResultsTitleSuffix} (
+                  {(globalMatchingDishes.length === 1
+                    ? t.menuSearchResultsCountSingular
+                    : t.menuSearchResultsCountPlural
+                  ).replace('{count}', String(globalMatchingDishes.length))}
+                  )
                 </h3>
                 <p className="search-results-sub">
-                  {language === 'ta'
-                    ? 'எங்கள் 14 மெனு பிரிவுகளிலும் உள்ள உண்மையான உணவு வகைகள்'
-                    : 'Authentic items found across all 14 curated catering categories'}
+                  {menuType === 'nonveg'
+                    ? language === 'ta'
+                      ? 'அசைவ உணவுப் பிரிவுகளில் உள்ள தேடல் முடிவுகள்'
+                      : 'Items matching across non-vegetarian categories'
+                    : t.menuSearchResultsSub}
                 </p>
               </div>
               <button
@@ -306,7 +417,7 @@ export function MenuSection() {
                 onClick={() => setSearchQuery('')}
               >
                 <X size={14} />
-                <span>{language === 'ta' ? 'தேடலை அழிக்கவும்' : 'Clear Search'}</span>
+                <span>{t.menuSearchClearBtn}</span>
               </button>
             </div>
 
@@ -314,12 +425,16 @@ export function MenuSection() {
               <div className="category-dishes-grid search-grid">
                 {globalMatchingDishes.map((dish) => {
                   const cat = getCategory(dish.categoryId)
+                  const isNonVegDish = dish.isVeg === false || menuType === 'nonveg'
                   return (
                     <div key={dish.id} className="dish-card search-dish-card">
                       <div className="dish-card-main">
                         <div className="dish-indicator-wrap">
-                          <span className="veg-badge" title="Pure Vegetarian">
-                            <span className="veg-badge-dot"></span>
+                          <span
+                            className={isNonVegDish ? 'nonveg-badge' : 'veg-badge'}
+                            title={isNonVegDish ? 'Non-Vegetarian' : 'Pure Vegetarian'}
+                          >
+                            <span className={isNonVegDish ? 'nonveg-badge-dot' : 'veg-badge-dot'}></span>
                           </span>
                         </div>
                         <div className="dish-content">
@@ -370,7 +485,11 @@ export function MenuSection() {
                     : 'No Dishes Found'}
                 </h3>
                 <p>
-                  {language === 'ta'
+                  {menuType === 'nonveg' && activeItems.length === 0
+                    ? language === 'ta'
+                      ? 'அசைவ உணவு வகைகள் விரைவில் புதுப்பிக்கப்படும். இப்பிரிவுகளில் உள்ள தலைப்புகளைப் பார்க்க தேடலை அழிக்கவும்.'
+                      : 'Dishes for the non-vegetarian categories will be added soon. Clear search to browse the categories.'
+                    : language === 'ta'
                     ? `"${searchQuery}" என்ற பெயரில் எந்த உணவும் எங்கள் மெனுவில் இல்லை. தோசை, பிரியாணி அல்லது அல்வா என தேடவும்.`
                     : `We couldn't find any dishes matching "${searchQuery}". Try searching for dosa, biryani, or halwa.`}
                 </p>
@@ -389,13 +508,14 @@ export function MenuSection() {
              STATE 2: CATEGORY OVERVIEW GRID (Initial state - NO dishes dumped)
              ========================================================================= */
           <div className="menu-overview-wrap">
-            {/* Category Grid Header note */}
+            {/* Category Grid Hint */}
             <div className="menu-grid-intro reveal-up" style={{ transitionDelay: '0.1s' }}>
-              <span className="menu-grid-badge">
-                {language === 'ta' ? '14 உணவுப் பிரிவுகள்' : '14 Curated Categories'}
-              </span>
               <p className="menu-grid-hint">
-                {language === 'ta'
+                {menuType === 'nonveg'
+                  ? language === 'ta'
+                    ? 'அசைவ உணவு வகைகளைக் காண ஏதேனும் ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்'
+                    : 'Select any non-vegetarian category below to view its dishes'
+                  : language === 'ta'
                   ? 'உணவு வகைகளைக் காண ஏதேனும் ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்'
                   : 'Select any category below to view its authentic prospectus dishes'}
               </p>
@@ -403,9 +523,9 @@ export function MenuSection() {
 
             {/* Categories Responsive Grid */}
             <div className="menu-categories-grid">
-              {categoriesList.map((cat, idx) => {
-                const IconComponent = categoryIconMap[cat.id] || Sparkles
-                const dishCount = itemsList.filter((m) => m.categoryId === cat.id).length
+              {activeCategories.map((cat, idx) => {
+                const IconComponent = resolveCategoryIcon(cat)
+                const dishCount = activeItems.filter((m) => m.categoryId === cat.id).length
 
                 return (
                   <MenuCategoryButton
@@ -440,7 +560,7 @@ export function MenuSection() {
 
               {/* Quick switch category pills */}
               <div className="category-quick-pills">
-                {categoriesList.map((cat) => {
+                {activeCategories.map((cat) => {
                   const isActive = cat.id === selectedCategoryId
                   return (
                     <button
@@ -471,18 +591,24 @@ export function MenuSection() {
                 <div className="banner-left">
                   <div className="banner-icon-bubble">
                     {React.createElement(
-                      categoryIconMap[selectedCategory.id] || Sparkles,
+                      resolveCategoryIcon(selectedCategory),
                       { size: 26, className: 'banner-icon' }
                     )}
                   </div>
                   <div>
                     <div className="banner-meta">
                       {selectedCategory.badge && (
-                        <span className="banner-badge">{selectedCategory.badge}</span>
+                        <span className="banner-badge">
+                          {language === 'ta'
+                            ? MENU_BADGE_TRANSLATIONS_TA[selectedCategory.badge] || selectedCategory.badge
+                            : selectedCategory.badge}
+                        </span>
                       )}
                       <span className="banner-count">
                         {language === 'ta'
                           ? `${categoryDishes.length} உணவு வகைகள்`
+                          : menuType === 'nonveg'
+                          ? `${categoryDishes.length} Dishes`
                           : `${categoryDishes.length} Authentic Dishes`}
                       </span>
                     </div>
@@ -501,41 +627,70 @@ export function MenuSection() {
               </div>
             )}
 
-            {/* Dishes Grid - Displaying ONLY this category's dishes */}
-            <div className="category-dishes-grid">
-              {categoryDishes.map((dish) => (
-                <div key={dish.id} className="dish-card">
-                  <div className="dish-card-main">
-                    <div className="dish-indicator-wrap">
-                      {/* Pure Veg Green Dot Indicator */}
-                      <span className="veg-badge" title="Pure Vegetarian">
-                        <span className="veg-badge-dot"></span>
-                      </span>
-                    </div>
-                    <div className="dish-content">
-                      <div className="dish-header-row">
-                        <h4 className="dish-name">
-                          {language === 'ta' ? dish.nameTa : dish.nameEn}
-                        </h4>
-                        {dish.badge && (
-                          <span className="dish-tag">{dish.badge}</span>
-                        )}
+            {/* Dishes Grid - Displaying ONLY this category's dishes (or clean empty state) */}
+            {categoryDishes.length > 0 ? (
+              <div className="category-dishes-grid">
+                {categoryDishes.map((dish) => {
+                  const isNonVegDish = dish.isVeg === false || menuType === 'nonveg'
+                  return (
+                    <div key={dish.id} className="dish-card">
+                      <div className="dish-card-main">
+                        <div className="dish-indicator-wrap">
+                          <span
+                            className={isNonVegDish ? 'nonveg-badge' : 'veg-badge'}
+                            title={isNonVegDish ? 'Non-Vegetarian' : 'Pure Vegetarian'}
+                          >
+                            <span className={isNonVegDish ? 'nonveg-badge-dot' : 'veg-badge-dot'}></span>
+                          </span>
+                        </div>
+                        <div className="dish-content">
+                          <div className="dish-header-row">
+                            <h4 className="dish-name">
+                              {language === 'ta' ? dish.nameTa : dish.nameEn}
+                            </h4>
+                            {dish.badge && (
+                              <span className="dish-tag">
+                                {language === 'ta'
+                                  ? MENU_BADGE_TRANSLATIONS_TA[dish.badge] || dish.badge
+                                  : dish.badge}
+                              </span>
+                            )}
+                          </div>
+                          <div className="dish-sub">
+                            {language === 'ta' ? dish.nameEn : dish.nameTa}
+                          </div>
+                          {(dish.descEn || dish.descTa) && (
+                            <p className="dish-desc">
+                              {language === 'ta'
+                                ? dish.descTa || dish.descEn
+                                : dish.descEn || dish.descTa}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <div className="dish-sub">
-                        {language === 'ta' ? dish.nameEn : dish.nameTa}
-                      </div>
-                      {(dish.descEn || dish.descTa) && (
-                        <p className="dish-desc">
-                          {language === 'ta'
-                            ? dish.descTa || dish.descEn
-                            : dish.descEn || dish.descTa}
-                        </p>
-                      )}
                     </div>
-                  </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="dish-search-empty menu-category-empty">
+                <div className="empty-search-icon-wrap">
+                  {selectedCategory
+                    ? React.createElement(resolveCategoryIcon(selectedCategory), { size: 28 })
+                    : <Utensils size={28} />}
                 </div>
-              ))}
-            </div>
+                <h3>
+                  {language === 'ta'
+                    ? 'உணவு வகைகள் விரைவில் சேர்க்கப்படும்'
+                    : 'Dishes Coming Soon'}
+                </h3>
+                <p>
+                  {language === 'ta'
+                    ? 'இப்பிரிவுக்கான உணவு வகைகள் இன்னும் சேர்க்கப்படவில்லை. விரைவில் எங்கள் சமையல் பட்டியலில் புதுப்பிக்கப்படும்.'
+                    : 'No dishes have been added to this category yet. Items added in our menu catalog will appear here.'}
+                </p>
+              </div>
+            )}
 
             {/* Bottom Navigation: Back to Categories & Prev/Next */}
             <div className="category-bottom-nav">

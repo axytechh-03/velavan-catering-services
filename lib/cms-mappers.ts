@@ -113,12 +113,18 @@ export function toEnquiryDbRow(record: Partial<EnquiryRecord>): Record<string, a
 export function toMenuCategoryRecord(row: any): MenuCategoryRecord {
   if (!row) throw new Error('Cannot map empty row to MenuCategoryRecord')
 
+  const menuType =
+    row.menu_type === 'nonveg' || String(row.id || '').startsWith('nv-')
+      ? 'nonveg'
+      : 'veg'
+
   return {
     id: row.id,
     nameEn: row.name_en || '',
     nameTa: row.name_ta || '',
     iconName: row.icon_name || 'Utensils',
     badge: row.badge || undefined,
+    menuType,
     active: row.active !== false,
     order: row.display_order !== undefined && row.display_order !== null ? Number(row.display_order) : 0,
   }

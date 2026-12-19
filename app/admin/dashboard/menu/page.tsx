@@ -17,18 +17,27 @@ import {
   AlertTriangle,
   RefreshCw,
   UtensilsCrossed,
+  Leaf,
+  Drumstick,
 } from 'lucide-react'
 import { MenuItemRecord, MenuCategoryRecord } from '@/lib/cms-store'
+
+type AdminMenuType = 'veg' | 'nonveg'
+
+function getCategoryMenuType(cat?: MenuCategoryRecord | null): AdminMenuType {
+  if (!cat) return 'veg'
+  return cat.menuType === 'nonveg' || cat.id.startsWith('nv-') ? 'nonveg' : 'veg'
+}
 
 export default function MenuManagementPage() {
   const [categories, setCategories] = useState<MenuCategoryRecord[]>([])
   const [items, setItems] = useState<MenuItemRecord[]>([])
   const [loading, setLoading] = useState(true)
 
-  // Filters
+  // Two-level Filters (Menu Type -> Category)
+  const [activeMenuType, setActiveMenuType] = useState<AdminMenuType>('veg')
   const [activeCategoryId, setActiveCategoryId] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const [filterVegOnly, setFilterVegOnly] = useState(false)
   const [filterSignatureOnly, setFilterSignatureOnly] = useState(false)
 
   // Modals
@@ -37,11 +46,13 @@ export default function MenuManagementPage() {
   const [itemToDelete, setItemToDelete] = useState<MenuItemRecord | null>(null)
   const [editingCategory, setEditingCategory] = useState<MenuCategoryRecord | null>(null)
   const [toastMessage, setToastMessage] = useState('')
+  const [modalError, setModalError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   // Form State for Add / Edit Item
   const [formData, setFormData] = useState({
     id: '',
+    menuType: 'veg' as AdminMenuType,
     categoryId: 'sweets',
     nameEn: '',
     nameTa: '',
@@ -54,12 +65,22 @@ export default function MenuManagementPage() {
     active: true,
   })
 
-  // Category form state
+  // Category form state (Edit)
   const [categoryFormData, setCategoryFormData] = useState({
     id: '',
     nameEn: '',
     nameTa: '',
     badge: '',
+  })
+
+  // Add New Category modal state
+  const [isNewCategoryModal, setIsNewCategoryModal] = useState(false)
+  const [newCategoryError, setNewCategoryError] = useState('')
+  const [newCategoryForm, setNewCategoryForm] = useState({
+    menuType: 'veg' as AdminMenuType,
+    nameEn: '',
+    nameTa: '',
+    order: '',
   })
 
   const fetchMenu = async () => {
@@ -91,11 +112,57 @@ export default function MenuManagementPage() {
     }
   }, [toastMessage])
 
+  const getItemMenuType = (item: MenuItemRecord): AdminMenuType => {
+    const itemCat = categories.find((c) => c.id === item.categoryId)
+    if (itemCat) return getCategoryMenuType(itemCat)
+    if (item.isVeg === false || String(item.categoryId || '').startsWith('nv-')) return 'nonveg'
+    return 'veg'
+  }
+
+  const vegCategories = categories.filter((c) => getCategoryMenuType(c) === 'veg')
+  const nonVegCategories = categories.filter((c) => getCategoryMenuType(c) === 'nonveg')
+  const visibleCategories = activeMenuType === 'veg' ? vegCategories : nonVegCategories
+
+  const vegItemsCount = items.filter((item) => getItemMenuType(item) === 'veg').length
+  const nonVegItemsCount = items.filter((item) => getItemMenuType(item) === 'nonveg').length
+  const menuTypeItems = items.filter((item) => getItemMenuType(item) === activeMenuType)
+
+  const modalCompatibleCategories = categories.filter(
+    (c) => getCategoryMenuType(c) === formData.menuType
+  )
+
+  const handleSelectMenuType = (nextType: AdminMenuType) => {
+    if (nextType === activeMenuType) return
+    setActiveMenuType(nextType)
+    setActiveCategoryId('all')
+  }
+
+  const handleModalMenuTypeChange = (nextType: AdminMenuType) => {
+    if (nextType === formData.menuType) return
+    setModalError('')
+    setFormData((prev) => ({
+      ...prev,
+      menuType: nextType,
+      isVeg: nextType === 'veg',
+      categoryId: '',
+    }))
+  }
+
   // Open Add Modal
   const openAddModal = () => {
+    const targetType: AdminMenuType = activeMenuType || 'veg'
+    const compatibleCats = categories.filter((c) => getCategoryMenuType(c) === targetType)
+    const activeCatObj = compatibleCats.find((c) => c.id === activeCategoryId)
+    const defaultCategoryId =
+      activeCategoryId !== 'all' && activeCatObj
+        ? activeCatObj.id
+        : compatibleCats[0]?.id || ''
+
+    setModalError('')
     setFormData({
       id: `dish-${Date.now()}`,
-      categoryId: activeCategoryId !== 'all' ? activeCategoryId : categories[0]?.id || 'sweets',
+      menuType: targetType,
+      categoryId: defaultCategoryId,
       nameEn: '',
       nameTa: '',
       descEn: '',
@@ -103,7 +170,7 @@ export default function MenuManagementPage() {
       badge: '',
       isSignature: false,
       isLive: false,
-      isVeg: true,
+      isVeg: targetType === 'veg',
       active: true,
     })
     setIsNewItemModal(true)
@@ -111,9 +178,12 @@ export default function MenuManagementPage() {
 
   // Open Edit Modal
   const openEditModal = (item: MenuItemRecord) => {
+    const existingType = getItemMenuType(item)
+    setModalError('')
     setEditingItem(item)
     setFormData({
       id: item.id,
+      menuType: existingType,
       categoryId: item.categoryId,
       nameEn: item.nameEn,
       nameTa: item.nameTa,
@@ -122,7 +192,7 @@ export default function MenuManagementPage() {
       badge: item.badge || '',
       isSignature: Boolean(item.isSignature),
       isLive: Boolean(item.isLive),
-      isVeg: item.isVeg !== false,
+      isVeg: existingType === 'veg',
       active: item.active !== false,
     })
   }
@@ -130,30 +200,66 @@ export default function MenuManagementPage() {
   // Submit Dish (Create or Update)
   const handleSaveDish = async (e: React.FormEvent) => {
     e.preventDefault()
+    setModalError('')
+
+    const selectedCat = categories.find((c) => c.id === formData.categoryId)
+    if (!formData.categoryId || !selectedCat) {
+      setModalError('Please select a compatible Target Category for the selected Menu Type.')
+      return
+    }
+    if (getCategoryMenuType(selectedCat) !== formData.menuType) {
+      setModalError(
+        `Invalid selection: "${selectedCat.nameEn}" does not belong to the ${
+          formData.menuType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'
+        } menu.`
+      )
+      return
+    }
+    if (!formData.nameEn.trim() || !formData.nameTa.trim()) {
+      setModalError('Please enter both English and Tamil dish names.')
+      return
+    }
+
+    const payload = {
+      id: formData.id,
+      categoryId: formData.categoryId,
+      nameEn: formData.nameEn.trim(),
+      nameTa: formData.nameTa.trim(),
+      descEn: formData.descEn.trim(),
+      descTa: formData.descTa.trim(),
+      badge: formData.badge.trim(),
+      isSignature: formData.isSignature,
+      isLive: formData.isLive,
+      isVeg: formData.menuType === 'veg',
+      active: formData.active,
+    }
+
     setSubmitting(true)
     try {
       const res = await fetch('/api/admin/menu', {
         method: isNewItemModal ? 'POST' : 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       })
 
-      if (res.ok) {
-        const data = await res.json()
-        if (data.success && data.item) {
-          if (isNewItemModal) {
-            setItems((prev) => [data.item, ...prev])
-            setToastMessage(`Dish "${formData.nameEn}" added to menu catalog!`)
-          } else {
-            setItems((prev) => prev.map((i) => (i.id === formData.id ? data.item : i)))
-            setToastMessage(`Dish "${formData.nameEn}" updated successfully!`)
-          }
-          setIsNewItemModal(false)
-          setEditingItem(null)
+      const data = await res.json()
+      if (res.ok && data.success && data.item) {
+        if (isNewItemModal) {
+          setItems((prev) => [data.item, ...prev])
+          setToastMessage(`Dish "${payload.nameEn}" added to menu catalog!`)
+        } else {
+          setItems((prev) => prev.map((i) => (i.id === payload.id ? data.item : i)))
+          setToastMessage(`Dish "${payload.nameEn}" updated successfully!`)
         }
+        setIsNewItemModal(false)
+        setEditingItem(null)
+        setModalError('')
+      } else {
+        setModalError(data?.error || 'Failed to save dish. Please check your entries and try again.')
       }
     } catch (err) {
       console.error(err)
+      setModalError('Unable to save dish due to a network error. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -206,6 +312,9 @@ export default function MenuManagementPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'category',
+          iconName: editingCategory.iconName,
+          order: editingCategory.order,
+          active: editingCategory.active,
           ...categoryFormData,
         }),
       })
@@ -223,10 +332,139 @@ export default function MenuManagementPage() {
     }
   }
 
-  // Filtered dishes
-  const filteredDishes = items.filter((item) => {
+  // Compute next sensible display order for a menu type
+  const getNextOrderForMenuType = (menuType: AdminMenuType): number => {
+    const typeCats = menuType === 'veg' ? vegCategories : nonVegCategories
+    const maxOrder = typeCats.reduce(
+      (max, c) => Math.max(max, Number(c.order) || 0),
+      menuType === 'veg' ? 0 : 14
+    )
+    return maxOrder + 1
+  }
+
+  // Open Add New Category Modal (inherits currently selected menu type)
+  const openAddCategoryModal = () => {
+    const inheritedType: AdminMenuType = activeMenuType === 'nonveg' ? 'nonveg' : 'veg'
+    setNewCategoryError('')
+    setNewCategoryForm({
+      menuType: inheritedType,
+      nameEn: '',
+      nameTa: '',
+      order: '',
+    })
+    setIsNewCategoryModal(true)
+  }
+
+  // Create New Category with client + server validation
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setNewCategoryError('')
+
+    const targetType: AdminMenuType =
+      newCategoryForm.menuType === 'nonveg' ? 'nonveg' : 'veg'
+    const nameEn = newCategoryForm.nameEn.trim()
+    const nameTa = newCategoryForm.nameTa.trim()
+
+    if (!nameEn) {
+      setNewCategoryError('Category Name (English) is required.')
+      return
+    }
+    if (!nameTa) {
+      setNewCategoryError('Category Name (தமிழ்) is required.')
+      return
+    }
+
+    const sameTypeCats = targetType === 'veg' ? vegCategories : nonVegCategories
+    const duplicate = sameTypeCats.find(
+      (c) =>
+        c.nameEn.trim().toLowerCase() === nameEn.toLowerCase() ||
+        c.nameTa.trim() === nameTa
+    )
+    if (duplicate) {
+      setNewCategoryError(
+        `A ${targetType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} category named "${duplicate.nameEn}" already exists.`
+      )
+      return
+    }
+
+    let orderValue: number
+    if (newCategoryForm.order.trim() !== '') {
+      const parsed = Number(newCategoryForm.order)
+      if (!Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
+        setNewCategoryError('Display Order must be a whole number (0 or greater).')
+        return
+      }
+      orderValue = parsed
+    } else {
+      orderValue = getNextOrderForMenuType(targetType)
+    }
+
+    const slug =
+      nameEn
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'category'
+    const baseId = targetType === 'nonveg' ? `nv-${slug}` : `veg-${slug}`
+    const existingIds = new Set(categories.map((c) => c.id))
+    let generatedId = baseId
+    let suffix = 2
+    while (existingIds.has(generatedId)) {
+      generatedId = `${baseId}-${suffix}`
+      suffix += 1
+    }
+
+    // Prevent accidental cross-menu ID mismatch
+    if (
+      (targetType === 'nonveg' && !generatedId.startsWith('nv-')) ||
+      (targetType === 'veg' && generatedId.startsWith('nv-'))
+    ) {
+      setNewCategoryError('Invalid menu type and category ID association.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const res = await fetch('/api/admin/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'category',
+          id: generatedId,
+          menuType: targetType,
+          nameEn,
+          nameTa,
+          iconName: targetType === 'nonveg' ? 'ChefHat' : 'Utensils',
+          order: orderValue,
+          active: true,
+        }),
+      })
+
+      const data = await res.json()
+      if (res.ok && data.success && data.category) {
+        setCategories((prev) =>
+          [...prev, data.category].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        )
+        setToastMessage(
+          `${targetType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} category "${data.category.nameEn}" created!`
+        )
+        setIsNewCategoryModal(false)
+        setNewCategoryError('')
+      } else {
+        setNewCategoryError(
+          data?.error || 'Failed to create category. Please verify details and try again.'
+        )
+      }
+    } catch (err) {
+      console.error(err)
+      setNewCategoryError('Unable to create category due to a network error. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // Filtered dishes (scoped strictly to activeMenuType and optional activeCategoryId)
+  const filteredDishes = menuTypeItems.filter((item) => {
     if (activeCategoryId !== 'all' && item.categoryId !== activeCategoryId) return false
-    if (filterVegOnly && item.isVeg === false) return false
     if (filterSignatureOnly && !item.isSignature) return false
 
     if (searchQuery.trim()) {
@@ -283,7 +521,9 @@ export default function MenuManagementPage() {
             Menu CMS & Dish Catalog
           </h1>
           <p style={{ margin: 0, fontSize: '0.88rem', color: '#6b756e' }}>
-            Manage {categories.length} categories and {items.length} authentic South Indian banquet dishes in English & தமிழ்.
+            Manage {visibleCategories.length}{' '}
+            {activeMenuType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} categories and{' '}
+            {menuTypeItems.length} dishes in English &amp; தமிழ்.
           </p>
         </div>
 
@@ -338,8 +578,9 @@ export default function MenuManagementPage() {
         </div>
       </div>
 
-      {/* Category Tabs Container (Warm Surface with 3D Depth) */}
+      {/* Two-Level Menu Type + Category Filter Container (Warm Surface with 3D Depth) */}
       <div
+        className="admin-menu-filter-card"
         style={{
           background: '#ffffff',
           border: '1px solid #e3dcce',
@@ -347,51 +588,109 @@ export default function MenuManagementPage() {
           padding: '18px 22px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
+          gap: '16px',
           boxShadow: '0 4px 18px -2px rgba(21, 61, 45, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.03)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Filter by Category ({categories.length} Categories)
-          </span>
+        {/* Level 1: Primary Menu Type Selectors */}
+        <div
+          className="admin-menu-type-row"
+          role="tablist"
+          aria-label="Menu Type Filter"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMenuType === 'veg'}
+            onClick={() => handleSelectMenuType('veg')}
+            className={`admin-menu-type-btn veg ${activeMenuType === 'veg' ? 'active' : ''}`}
+          >
+            <span className="admin-menu-type-icon veg" aria-hidden="true">
+              <Leaf size={16} />
+            </span>
+            <span className="admin-menu-type-copy">
+              <strong>Vegetarian</strong>
+              <small>
+                {vegCategories.length} Categories · {vegItemsCount} Dishes
+              </small>
+            </span>
+          </button>
 
-          {activeCategoryId !== 'all' && (
-            <button
-              onClick={() => {
-                const cat = categories.find((c) => c.id === activeCategoryId)
-                if (cat) {
-                  setEditingCategory(cat)
-                  setCategoryFormData({
-                    id: cat.id,
-                    nameEn: cat.nameEn,
-                    nameTa: cat.nameTa,
-                    badge: cat.badge || '',
-                  })
-                }
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#9e7f41',
-                fontSize: '0.78rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                textDecoration: 'underline',
-              }}
-            >
-              <Edit2 size={12} />
-              <span>Edit Category Details</span>
-            </button>
-          )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMenuType === 'nonveg'}
+            onClick={() => handleSelectMenuType('nonveg')}
+            className={`admin-menu-type-btn nonveg ${activeMenuType === 'nonveg' ? 'active' : ''}`}
+          >
+            <span className="admin-menu-type-icon nonveg" aria-hidden="true">
+              <Drumstick size={16} />
+            </span>
+            <span className="admin-menu-type-copy">
+              <strong>Non-Vegetarian</strong>
+              <small>
+                {nonVegCategories.length} Categories · {nonVegItemsCount} Dishes
+              </small>
+            </span>
+          </button>
         </div>
 
-        {/* 3D Category Pills */}
+        {/* Level 2: Dynamic Category Filter Header */}
+        <div className="admin-cat-header-row">
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            Filter by Category ({visibleCategories.length}{' '}
+            {activeMenuType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} Categories)
+          </span>
+
+          <div className="admin-cat-header-actions">
+            {activeCategoryId !== 'all' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const cat = visibleCategories.find((c) => c.id === activeCategoryId)
+                  if (cat) {
+                    setEditingCategory(cat)
+                    setCategoryFormData({
+                      id: cat.id,
+                      nameEn: cat.nameEn,
+                      nameTa: cat.nameTa,
+                      badge: cat.badge || '',
+                    })
+                  }
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#9e7f41',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  textDecoration: 'underline',
+                }}
+              >
+                <Edit2 size={12} />
+                <span>Edit Category Details</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={openAddCategoryModal}
+              className="admin-add-cat-btn"
+            >
+              <Plus size={14} />
+              <span>Add New Category</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Dynamic Category Chips for Selected Menu Type */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button
+            type="button"
             onClick={() => setActiveCategoryId('all')}
             style={{
               padding: '8px 16px',
@@ -406,16 +705,18 @@ export default function MenuManagementPage() {
               transition: 'all 0.15s ease',
             }}
           >
-            All Categories ({items.length})
+            All Categories ({menuTypeItems.length})
           </button>
 
-          {categories.map((cat) => {
+          {visibleCategories.map((cat) => {
             const active = activeCategoryId === cat.id
-            const count = items.filter((i) => i.categoryId === cat.id).length
+            const count = menuTypeItems.filter((i) => i.categoryId === cat.id).length
+            const isNonVegCat = getCategoryMenuType(cat) === 'nonveg'
 
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => setActiveCategoryId(cat.id)}
                 style={{
                   display: 'flex',
@@ -445,6 +746,16 @@ export default function MenuManagementPage() {
                   }
                 }}
               >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    background: isNonVegCat ? '#b91c1c' : '#15803d',
+                    flexShrink: 0,
+                  }}
+                />
                 <span>{cat.nameEn}</span>
                 <span
                   style={{
@@ -814,32 +1125,93 @@ export default function MenuManagementPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveDish} className="admin-modal-form">
+            <form onSubmit={handleSaveDish} noValidate className="admin-modal-form">
+              {modalError && (
+                <div
+                  role="alert"
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#991b1b',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Menu Type *
+                </label>
+                <div className="admin-modal-menu-type-grid" role="radiogroup" aria-label="Dish Menu Type">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={formData.menuType === 'veg'}
+                    onClick={() => handleModalMenuTypeChange('veg')}
+                    className={`admin-modal-type-btn veg ${formData.menuType === 'veg' ? 'active' : ''}`}
+                  >
+                    <Leaf size={15} style={{ color: '#15803d', flexShrink: 0 }} />
+                    <span>Vegetarian</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={formData.menuType === 'nonveg'}
+                    onClick={() => handleModalMenuTypeChange('nonveg')}
+                    className={`admin-modal-type-btn nonveg ${formData.menuType === 'nonveg' ? 'active' : ''}`}
+                  >
+                    <Drumstick size={15} style={{ color: '#b91c1c', flexShrink: 0 }} />
+                    <span>Non-Vegetarian</span>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#153d2d', textTransform: 'uppercase', marginBottom: '6px' }}>
                   Target Category *
                 </label>
                 <select
                   value={formData.categoryId}
-                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                  onChange={(e) => {
+                    setModalError('')
+                    setFormData({ ...formData, categoryId: e.target.value })
+                  }}
                   style={{
                     width: '100%',
                     padding: '10px 14px',
                     background: '#ffffff',
                     border: '1px solid #d1c7b7',
                     borderRadius: '8px',
-                    color: '#1f2f25',
+                    color: formData.categoryId ? '#1f2f25' : '#6b756e',
                     fontSize: '0.88rem',
                     outline: 'none',
                     fontWeight: 600,
+                    boxSizing: 'border-box',
                   }}
                 >
-                  {categories.map((c) => (
+                  <option value="">
+                    -- Select {formData.menuType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} Category --
+                  </option>
+                  {modalCompatibleCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nameEn} ({c.nameTa})
                     </option>
                   ))}
                 </select>
+                {editingItem && !formData.categoryId && (
+                  <p style={{ margin: '6px 0 0', fontSize: '0.76rem', color: '#9e7f41', fontWeight: 600 }}>
+                    Menu type changed — select a compatible {formData.menuType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} category to continue.
+                  </p>
+                )}
               </div>
 
               <div className="admin-modal-grid-2col">
@@ -965,16 +1337,24 @@ export default function MenuManagementPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', paddingTop: '8px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem', color: '#153d2d', fontWeight: 600 }}>
-                  <input
-                    type="checkbox"
-                    checked={formData.isVeg}
-                    onChange={(e) => setFormData({ ...formData, isVeg: e.target.checked })}
-                    style={{ accentColor: '#153d2d' }}
-                  />
-                  <span>Pure Vegetarian</span>
-                </label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', paddingTop: '8px', alignItems: 'center' }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 10px',
+                    borderRadius: '14px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    background: formData.menuType === 'veg' ? '#ecfdf5' : '#fef2f2',
+                    border: `1px solid ${formData.menuType === 'veg' ? '#86efac' : '#fca5a5'}`,
+                    color: formData.menuType === 'veg' ? '#166534' : '#991b1b',
+                  }}
+                >
+                  {formData.menuType === 'veg' ? <Leaf size={13} /> : <Drumstick size={13} />}
+                  <span>{formData.menuType === 'veg' ? 'Vegetarian Item' : 'Non-Vegetarian Item'}</span>
+                </span>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem', color: '#153d2d', fontWeight: 600 }}>
                   <input
@@ -1212,6 +1592,324 @@ export default function MenuManagementPage() {
                   }}
                 >
                   Save Category
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: ADD NEW CATEGORY (INHERITS ACTIVE MENU TYPE) */}
+      {/* ========================================================================= */}
+      {isNewCategoryModal && (
+        <div
+          className="admin-modal-overlay"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(13, 40, 30, 0.72)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 100,
+            padding: '16px',
+          }}
+          onClick={() => !submitting && setIsNewCategoryModal(false)}
+        >
+          <div
+            className="admin-modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-category-modal-title"
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              background: '#ffffff',
+              border: '1.5px solid #c4a365',
+              borderRadius: '14px',
+              boxShadow: '0 25px 50px rgba(0, 0, 0, 0.35)',
+              overflow: 'hidden',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="admin-modal-header"
+              style={{
+                background: 'linear-gradient(135deg, #153d2d 0%, #0d281e 100%)',
+                padding: '18px 22px',
+                color: '#faf8f1',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <h3
+                id="add-category-modal-title"
+                style={{ margin: 0, color: '#faf8f1', fontSize: '1.15rem', fontWeight: 700 }}
+              >
+                Add New Category
+              </h3>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => !submitting && setIsNewCategoryModal(false)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#faf8f1',
+                  cursor: submitting ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '4px',
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form
+              className="admin-modal-form"
+              onSubmit={handleCreateCategory}
+              noValidate
+              style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              {/* Inherited Menu Type Indicator */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  background: newCategoryForm.menuType === 'nonveg' ? '#fef2f2' : '#f0fdf4',
+                  border:
+                    newCategoryForm.menuType === 'nonveg'
+                      ? '1px solid #fecaca'
+                      : '1px solid #bbf7d0',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                  }}
+                >
+                  Menu Type
+                </span>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    color: newCategoryForm.menuType === 'nonveg' ? '#b91c1c' : '#15803d',
+                  }}
+                >
+                  {newCategoryForm.menuType === 'nonveg' ? (
+                    <>
+                      <Drumstick size={15} />
+                      <span>Non-Vegetarian Menu</span>
+                    </>
+                  ) : (
+                    <>
+                      <Leaf size={15} />
+                      <span>Vegetarian Menu</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              {newCategoryError && (
+                <div
+                  role="alert"
+                  style={{
+                    padding: '10px 12px',
+                    background: '#fef2f2',
+                    border: '1px solid #fca5a5',
+                    borderRadius: '8px',
+                    color: '#b91c1c',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {newCategoryError}
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="new-cat-name-en"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    color: '#153d2d',
+                    textTransform: 'uppercase',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Category Name (English) *
+                </label>
+                <input
+                  id="new-cat-name-en"
+                  type="text"
+                  required
+                  placeholder={
+                    newCategoryForm.menuType === 'nonveg'
+                      ? 'e.g., Seafood Specials'
+                      : 'e.g., Traditional Desserts'
+                  }
+                  value={newCategoryForm.nameEn}
+                  onChange={(e) => {
+                    if (newCategoryError) setNewCategoryError('')
+                    setNewCategoryForm({ ...newCategoryForm, nameEn: e.target.value })
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: '#ffffff',
+                    border: '1px solid #d1c7b7',
+                    borderRadius: '8px',
+                    color: '#1f2f25',
+                    fontSize: '0.88rem',
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-cat-name-ta"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    color: '#153d2d',
+                    textTransform: 'uppercase',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Category Name (தமிழ்) *
+                </label>
+                <input
+                  id="new-cat-name-ta"
+                  type="text"
+                  required
+                  placeholder={
+                    newCategoryForm.menuType === 'nonveg'
+                      ? 'எ.கா., கடல் உணவு சிறப்பு'
+                      : 'எ.கா., பாரம்பரிய இனிப்புகள்'
+                  }
+                  value={newCategoryForm.nameTa}
+                  onChange={(e) => {
+                    if (newCategoryError) setNewCategoryError('')
+                    setNewCategoryForm({ ...newCategoryForm, nameTa: e.target.value })
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: '#ffffff',
+                    border: '1px solid #d1c7b7',
+                    borderRadius: '8px',
+                    color: '#1f2f25',
+                    fontSize: '0.88rem',
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-cat-order"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    color: '#153d2d',
+                    textTransform: 'uppercase',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Display Order (Optional)
+                </label>
+                <input
+                  id="new-cat-order"
+                  type="number"
+                  min={0}
+                  step={1}
+                  placeholder={`Auto (${getNextOrderForMenuType(newCategoryForm.menuType)})`}
+                  value={newCategoryForm.order}
+                  onChange={(e) => {
+                    if (newCategoryError) setNewCategoryError('')
+                    setNewCategoryForm({ ...newCategoryForm, order: e.target.value })
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: '#ffffff',
+                    border: '1px solid #d1c7b7',
+                    borderRadius: '8px',
+                    color: '#1f2f25',
+                    fontSize: '0.88rem',
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                  marginTop: '8px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setIsNewCategoryModal(false)}
+                  style={{
+                    padding: '9px 16px',
+                    background: '#faf8f1',
+                    border: '1px solid #d1c7b7',
+                    borderRadius: '6px',
+                    color: '#6b756e',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: submitting ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  style={{
+                    padding: '9px 18px',
+                    background: 'linear-gradient(135deg, #c4a365 0%, #b38f4d 100%)',
+                    border: 'none',
+                    borderRadius: '6px',
+                    color: '#0d281e',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: submitting ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 4px 12px rgba(196, 163, 101, 0.3)',
+                  }}
+                >
+                  {submitting ? 'Creating...' : 'Create Category'}
                 </button>
               </div>
             </form>

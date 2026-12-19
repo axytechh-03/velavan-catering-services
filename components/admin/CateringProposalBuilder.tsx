@@ -2815,7 +2815,7 @@ export default function CateringProposalBuilder({
                     15/49, Mariamman Kovil Street, Chettipalayam, Coimbatore – 641201 | Phone: +91 90803 09584 / +91 98422 11223
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#9e7f41', marginTop: '2px', fontWeight: 600 }}>
-                    FSSAI: 12426003001273 | MSME: UDYAM-TN-03-0341714 | Email: velavancatering@gmail.com
+                    FSSAI: 12426003001273 | MSME: UDYAM-TN-03-0341714 | Email: velavanenterprises1995@gmail.com
                   </div>
                 </div>
               </div>

@@ -8,13 +8,15 @@ import { ArrowUp, Instagram } from 'lucide-react'
 
 const DEFAULT_PHONE_PRIMARY = '+91 97867 88838'
 const LEGACY_PHONE_PRIMARY = '+91 90803 09584'
+const DEFAULT_EMAIL = 'velavanenterprises1995@gmail.com'
+const LEGACY_EMAILS = new Set(['dhineshkumarctpm@gmail.com', 'velavancatering@gmail.com'])
 
 export function Footer() {
   const { language, t } = useLanguage()
   const [showTopBtn, setShowTopBtn] = useState(false)
   const [contactData, setContactData] = useState({
     phonePrimary: DEFAULT_PHONE_PRIMARY,
-    email: 'dhineshkumarctpm@gmail.com',
+    email: DEFAULT_EMAIL,
     addressEn: '15/49, Mariamman Kovil Street, Chettipalayam, Coimbatore – 641201',
     addressTa: '15/49, மாரியம்மன் கோவில் வீதி, செட்டிபாளையம், கோயம்புத்தூர் – 641201',
     instagram: 'https://www.instagram.com/velavan_caterers/',
@@ -33,9 +35,15 @@ export function Footer() {
                 ? DEFAULT_PHONE_PRIMARY
                 : fetchedPhone
 
+            const fetchedEmail = String(json.data.contact.email || '').trim()
+            const resolvedEmail =
+              !fetchedEmail || LEGACY_EMAILS.has(fetchedEmail.toLowerCase())
+                ? DEFAULT_EMAIL
+                : fetchedEmail
+
             setContactData({
               phonePrimary: resolvedPhone,
-              email: json.data.contact.email || 'dhineshkumarctpm@gmail.com',
+              email: resolvedEmail,
               addressEn: json.data.contact.addressEn || '15/49, Mariamman Kovil Street, Chettipalayam, Coimbatore – 641201',
               addressTa: json.data.contact.addressTa || '15/49, மாரியம்மன் கோவில் வீதி, செட்டிபாளையம், கோயம்புத்தூர் – 641201',
               instagram: json.data.contact.instagram || 'https://www.instagram.com/velavan_caterers/',
